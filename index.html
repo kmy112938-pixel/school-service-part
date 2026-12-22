@@ -199,6 +199,9 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:13.5px;color:var(--ink-3)}
 .tag{display:inline-block;border-radius:4px;padding:0 6px;background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap}
 .tag.cycle{background:var(--teal-soft);color:var(--teal)}
+/* 이슈: 업무마다 꼭 챙길 내용 */
+.issue{margin-top:5px;font-size:13.5px;line-height:1.45;color:#7A4A00;background:#FFF4DC;border-left:3px solid #F08300;border-radius:4px;padding:3px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.issue b{margin-right:6px;color:#C26A00}
 /* 연간 달력: 로드맵처럼 12달 눈금 위에 글 + 얇은 선 */
 .rm{--rm-name:260px;--rm-help:96px;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .rm-row{display:grid;grid-template-columns:var(--rm-name) repeat(12,minmax(64px,1fr)) var(--rm-help);min-width:1080px}
@@ -229,6 +232,10 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-legend i{display:inline-block;width:26px;height:6px;border-radius:999px;margin-right:6px;vertical-align:middle;background:#4A4A4A}
 .rm-legend i.once{background:#0050B9}.rm-legend i.some{background:none;border-top:2px dashed #9AA4B2;height:0}
 .rm-undated{margin-top:12px}
+.rm-row.has-issue{grid-template-rows:auto auto}
+.rm-row.has-issue>.rm-cell,.rm-row.has-issue>.rm-name,.rm-row.has-issue>.rm-help{grid-row:1 / 3}
+.rm-issue{grid-row:2;grid-column:2 / 14;margin:0 6px 8px;z-index:2}
+.rm-issue .issue{margin-top:0;display:inline-block;max-width:100%}
 .rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
 </style>
 </head>
@@ -322,6 +329,7 @@ function taskTags(task){
   if(task.partner)tags.push('<span>협의 · '+esc(task.partner)+'</span>');
   return tags.length?'<div class="task-tags">'+tags.join('')+'</div>':'';
 }
+function issueLine(task){return String(task.issue||'').trim()?'<div class="issue"><b>이슈</b>'+esc(String(task.issue).trim())+'</div>':''}
 function goalFilter(id,value){
   var goals=D.goals||[];if(!goals.length)return '';
   return '<select class="field" id="'+id+'" style="width:auto"><option value="">과제 전체</option>'+
@@ -591,7 +599,7 @@ function renderHome(){
   h+=mine.length?'<div class="list home-task-list">'+mine.map(function(m){
     var task=m.t,links=taskLinks(task.link),name=esc(task.name);
     return '<div class="card home-task"><div class="home-task-summary"><div class="title">'+
-      homeTaskButton(task)+'</div>'+taskTags(task)+
+      homeTaskButton(task)+'</div>'+taskTags(task)+issueLine(task)+
       taskWeekNotes(task.name,ws,homeRecords)+'</div>'+
       (m.next?'<div class="next">다음 할 일 · '+esc(m.next)+'</div>':'')+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
@@ -703,7 +711,7 @@ function teamTaskTable(rows,ws,emptyText){
         var rank=taskPriority(x),taskId=esc(x.no);
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
-          taskTags(x)+taskWeekNotes(x.name,ws)+'</td>'+
+          taskTags(x)+issueLine(x)+taskWeekNotes(x.name,ws)+'</td>'+
           taskDetailCell('다음 할 일',esc(latestNext(x.name)),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
           taskDetailCell('마감',esc(md(x.due)))+taskDetailCell('상태',pill(x.status,TASK_ST))+taskDetailCell('담당자',esc(x.owner))+
           taskDetailCell('분류',esc(x.cat),'task-category')+
@@ -826,12 +834,12 @@ function yearCells(months){
   return months.map(function(x,i){return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+(i===0?' now':'')+'" style="grid-column:'+(i+2)+'"></div>'}).join('');
 }
 function yearLine(task,months){
-  var bars=yearBars(task,months);
-  return '<div class="rm-row"><div class="rm-name">'+homeTaskButton(task)+
+  var bars=yearBars(task,months),issue=issueLine(task);
+  return '<div class="rm-row'+(issue?' has-issue':'')+'"><div class="rm-name">'+homeTaskButton(task)+
     '<div class="meta">'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</div></div>'+
     yearCells(months)+bars.map(function(b){
       return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+2)+' / '+(b.to+3)+'"><span class="t">'+esc(b.text)+'</span><span class="ln"></span></div>';
-    }).join('')+'<div class="rm-help">'+esc(task.partner)+'</div></div>';
+    }).join('')+(issue?'<div class="rm-issue">'+issue+'</div>':'')+'<div class="rm-help">'+esc(task.partner)+'</div></div>';
 }
 function renderYear(){
   var months=yearMonths();
