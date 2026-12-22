@@ -195,6 +195,24 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 
 .task-links{font-size:14px;margin-top:4px;overflow-wrap:anywhere}.task-links a{text-decoration:underline}.me{flex-wrap:wrap;justify-content:flex-end}.record-editor{container-type:inline-size;scroll-margin-top:16px}
 @media(max-width:640px){header{align-items:flex-start}.me{justify-content:flex-start}}
+/* 주기·과제 번호 */
+.task-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:13.5px;color:var(--ink-3)}
+.tag{display:inline-block;border-radius:4px;padding:0 6px;background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap}
+.tag.cycle{background:var(--teal-soft);color:var(--teal)}
+/* 연간 달력 */
+.year{display:flex;flex-direction:column;gap:8px}
+.year-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.year-row.now{border-color:var(--teal);box-shadow:inset 3px 0 0 var(--teal)}
+.year-row>.m{font-weight:700;padding-top:2px}
+.year-row>.m small{display:block;font-weight:500;font-size:13px;color:var(--ink-3)}
+.year-items{display:flex;flex-direction:column;gap:6px;min-width:0}
+.year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;overflow-wrap:anywhere}
+.year-item .meta{font-size:13.5px}
+.year-empty{color:var(--ink-3);font-size:14px}
+.year-row.blank{padding:6px 14px;background:none;border-style:dashed}
+.year-row.blank>.m{font-weight:600;color:var(--ink-3)}
+.year-item .bad{color:var(--bad);font-weight:700}
+@media(max-width:640px){.year-row{grid-template-columns:minmax(0,1fr);gap:6px}}
 </style>
 </head>
 <body>
@@ -206,6 +224,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
   <nav>
     <button type="button" data-v="home" aria-selected="true">홈</button>
     <button type="button" data-v="team" aria-selected="false">업무리스트</button>
+    <button type="button" data-v="year" aria-selected="false">연간 달력</button>
   </nav>
   <main id="main"><div class="loading">불러오는 중…</div></main>
 </div>
@@ -213,7 +232,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', completedOwner = '', homeComposer = null;
+var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', teamGoal = '', yearGoal = '', completedOwner = '', homeComposer = null;
 var ST = {'진행중':['--teal','--teal-soft'],'대기':['--idle','--idle-soft'],'보류':['--brown','--brown-soft'],'완료':['--ok','--ok-soft'],
           '확인 전':['--idle','--idle-soft'],'확인 중':['--warn','--warn-soft']};
 var TASK_ST = {'진행중':['--task-progress','--task-progress-bg'],'대기':['--task-wait','--task-wait-bg'],
@@ -257,6 +276,42 @@ function latestNext(name){
   return best?best.next:'';
 }
 function recsInWeek(name,ws,records){var we=addDays(ws,6);return (records||D.records).filter(function(r){return r.task===name&&isDate(r.date)&&r.date>=ws&&r.date<=we})}
+
+// 주기: '매주'·'매월'은 매달, '매년 11월'·'3·9월'처럼 달이 적히면 그 달, '조사 때마다'처럼 달이 없으면 null
+function cycleMonths(cycle){
+  var c=String(cycle||'').trim();if(!c)return null;
+  if(/매일|매주|매월|매달|격주/.test(c))return 'all';
+  var m=c.match(/(\d{1,2}(?:\s*[·,~\/]\s*\d{1,2})*)\s*월/);if(!m)return null;
+  var parts=m[1].split(/\s*[·,\/]\s*/),out=[];
+  parts.forEach(function(p){
+    var r=p.split(/\s*~\s*/).map(Number);
+    if(r.length===2){for(var i=r[0];i!==r[1]%12+1&&out.length<12;i=i%12+1)out.push(i)}else out.push(r[0]);
+  });
+  return out.filter(function(n){return n>=1&&n<=12});
+}
+// 이번 달에 해야 하는 주기 업무인지 (주기가 없으면 언제나 true)
+function dueInMonth(task,month){
+  var m=cycleMonths(task.cycle);
+  return !task.cycle||m===null||m==='all'||m.indexOf(month)>=0;
+}
+function goalLabel(code){
+  var hit=(D.goals||[]).find(function(g){return g.split(/\s+/)[0]===code});
+  return hit||code;
+}
+function taskTags(task){
+  var tags=[];
+  if(task.cycle)tags.push('<span class="tag cycle">'+esc(task.cycle)+'</span>');
+  if(task.goal)tags.push('<span class="tag" title="'+esc(goalLabel(task.goal))+'">'+esc(task.goal)+'</span>');
+  if(task.partner)tags.push('<span>협의 · '+esc(task.partner)+'</span>');
+  return tags.length?'<div class="task-tags">'+tags.join('')+'</div>':'';
+}
+function goalFilter(id,value){
+  var goals=D.goals||[];if(!goals.length)return '';
+  return '<select class="field" id="'+id+'" style="width:auto"><option value="">과제 전체</option>'+
+    goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===value?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
+    '<option value="-"'+(value==='-'?' selected':'')+'>과제 번호 없음</option></select>';
+}
+function matchGoal(task,value){return !value||(value==='-'?!task.goal:task.goal===value)}
 
 // 시트 저장
 var API_URL='https://script.google.com/macros/s/AKfycbzZD516j0LlTC5l7I9rmKpM0g0sL3E947upq_S3yXLEJdE8XwL0shWPwSvWqgPW_6re/exec';
@@ -372,7 +427,7 @@ function closePopup(){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.isComposing)closePopup()});
 
 function setView(v){
-  view=['home','team','plans'].includes(v)?v:'home';
+  view=['home','team','year','plans'].includes(v)?v:'home';
   document.querySelectorAll('nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.v===view)});
 }
 function go(v){
@@ -386,6 +441,7 @@ function render(){
   if(!D)return;
   if(view==='home')renderHome();
   else if(view==='plans')renderPlans();
+  else if(view==='year')renderYear();
   else renderTeam();
 }
 
@@ -463,6 +519,29 @@ function openHomeEditor(mode,task,slot){
   var focus=place.querySelector(mode==='request'?'[data-f="task"]':'[data-f="done"]');if(focus)focus.focus();
 }
 
+/* ---------- 업무리스트에서 열기 ---------- */
+function wireOpenTask(){
+  $('#main').querySelectorAll('[data-open-task]').forEach(function(button){
+    button.onclick=function(){
+      var id=button.dataset.openTask;
+      var task=D.tasks.find(function(t){return String(t.no)===id});
+      if(!task)return;
+      var completed=task.status==='완료';
+      if(completed){
+        if(completedOwner&&!ownersOf(task).includes(completedOwner))completedOwner='';
+      }else{
+        if(teamOwner&&!ownersOf(task).includes(teamOwner))teamOwner='';
+        if(teamStatus&&teamStatus!==task.status)teamStatus='';
+        if(teamGoal&&!matchGoal(task,teamGoal))teamGoal='';
+      }
+      go('team');
+      if(completed)$('#completedTasks').open=true;
+      var editButton=Array.from($('#main').querySelectorAll('.task-name-button[data-edit-task]')).find(function(control){return control.dataset.editTask===id});
+      if(editButton)editButton.click();
+    };
+  });
+}
+
 /* ---------- 홈 ---------- */
 function homeTaskButton(task){
   var name=esc(task.name);
@@ -480,7 +559,8 @@ function renderHome(){
     .sort(function(a,b){var ap=a.reqStatus==='확인 중'?1:0,bp=b.reqStatus==='확인 중'?1:0;return ap-bp||b.date.localeCompare(a.date)||b.row-a.row});
   var otherRequests=openRequests.filter(function(r){return r.to!==me})
     .sort(function(a,b){return b.date.localeCompare(a.date)||b.row-a.row});
-  var mine=D.tasks.filter(function(x){return x.status==='진행중'&&ownersOf(x).indexOf(me)>=0}).map(function(x){
+  var month=+t.slice(5,7);
+  var mine=D.tasks.filter(function(x){return x.status==='진행중'&&ownersOf(x).indexOf(me)>=0&&dueInMonth(x,month)}).map(function(x){
     var due=isDate(x.due)?x.due:'',dc=!due?'':due<=t?'bad':due<=addDays(t,3)?'warn':'';
     return {t:x,due:due,dc:dc,next:latestNext(x.name)};
   }).sort(function(a,b){return (a.due||'9999').localeCompare(b.due||'9999')});
@@ -494,7 +574,7 @@ function renderHome(){
   h+=mine.length?'<div class="list home-task-list">'+mine.map(function(m){
     var task=m.t,links=taskLinks(task.link),name=esc(task.name);
     return '<div class="card home-task"><div class="home-task-summary"><div class="title">'+
-      homeTaskButton(task)+'</div>'+
+      homeTaskButton(task)+'</div>'+taskTags(task)+
       taskWeekNotes(task.name,ws,homeRecords)+'</div>'+
       (m.next?'<div class="next">다음 할 일 · '+esc(m.next)+'</div>':'')+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
@@ -549,24 +629,7 @@ function renderHome(){
   $('#main').querySelectorAll('[data-inline-record]').forEach(function(b){
     b.onclick=function(){openHomeEditor('record',b.dataset.inlineRecord,b.closest('.home-task').nextElementSibling)};
   });
-  $('#main').querySelectorAll('[data-open-task]').forEach(function(button){
-    button.onclick=function(){
-      var id=button.dataset.openTask;
-      var task=D.tasks.find(function(t){return String(t.no)===id});
-      if(!task)return;
-      var completed=task.status==='완료';
-      if(completed){
-        if(completedOwner&&!ownersOf(task).includes(completedOwner))completedOwner='';
-      }else{
-        if(teamOwner&&!ownersOf(task).includes(teamOwner))teamOwner='';
-        if(teamStatus&&teamStatus!==task.status)teamStatus='';
-      }
-      go('team');
-      if(completed)$('#completedTasks').open=true;
-      var editButton=Array.from($('#main').querySelectorAll('.task-name-button[data-edit-task]')).find(function(control){return control.dataset.editTask===id});
-      if(editButton)editButton.click();
-    };
-  });
+  wireOpenTask();
   $('#main').querySelectorAll('.req').forEach(function(c){
     c.querySelector('[data-reply-toggle]').onclick=function(){c.querySelector('.req-edit').hidden=false;c.querySelector('.req-edit input').focus()};
     c.querySelector('[data-reply-close]').onclick=function(){c.querySelector('.req-edit').hidden=true};
@@ -596,6 +659,9 @@ function renderHome(){
 }
 
 /* ---------- 업무리스트 ---------- */
+function taskBase(x){
+  return {name:x.name,cat:x.cat,owner:x.owner,status:x.status,due:x.due,issue:x.issue,link:x.link,cycle:x.cycle||'',goal:x.goal||'',partner:x.partner||''};
+}
 function taskPriority(task){
   var n=Number(task.priority||task.no);
   return n>0?n:Infinity;
@@ -620,7 +686,7 @@ function teamTaskTable(rows,ws,emptyText){
         var rank=taskPriority(x),taskId=esc(x.no);
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
-          taskWeekNotes(x.name,ws)+'</td>'+
+          taskTags(x)+taskWeekNotes(x.name,ws)+'</td>'+
           taskDetailCell('다음 할 일',esc(latestNext(x.name)),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
           taskDetailCell('마감',esc(md(x.due)))+taskDetailCell('상태',pill(x.status,TASK_ST))+taskDetailCell('담당자',esc(x.owner))+
           taskDetailCell('분류',esc(x.cat),'task-category')+
@@ -635,7 +701,7 @@ function renderTeam(){
   var ws=monday(D.today);
   var rows=D.tasks.slice().sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var active=rows.filter(function(x){
-    return x.status!=='완료'&&(!teamOwner||ownersOf(x).includes(teamOwner))&&(!teamStatus||x.status===teamStatus);
+    return x.status!=='완료'&&(!teamOwner||ownersOf(x).includes(teamOwner))&&(!teamStatus||x.status===teamStatus)&&matchGoal(x,teamGoal);
   });
   var completed=rows.filter(function(x){return x.status==='완료'});
   var visibleCompleted=completed.filter(function(x){return !completedOwner||ownersOf(x).includes(completedOwner)});
@@ -644,7 +710,7 @@ function renderTeam(){
   }
   var statuses=Array.from(new Set(['진행중','대기','보류'].concat(rows.map(function(x){return x.status}).filter(function(s){return s&&s!=='완료'}))));
   var h='<div class="tools">'+ownerFilter('tOwner',teamOwner)+
-    '<select class="field" id="tStatus" style="width:auto"><option value="">상태 전체</option>'+statuses.map(function(n){return '<option'+(n===teamStatus?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select><button class="btn primary" type="button" id="taskAdd">+ 업무 추가</button></div><div id="taskAddForm"></div>';
+    '<select class="field" id="tStatus" style="width:auto"><option value="">상태 전체</option>'+statuses.map(function(n){return '<option'+(n===teamStatus?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+goalFilter('tGoal',teamGoal)+'<button class="btn primary" type="button" id="taskAdd">+ 업무 추가</button></div><div id="taskAddForm"></div>';
   h+=teamTaskTable(active,ws,'해당 업무가 없어요.');
   h+='<details class="home-history completed-tasks" id="completedTasks"'+(completedOpen?' open':'')+'><summary>완료 업무 ('+completed.length+')</summary>'+
     (completed.length?'<div class="tools">'+ownerFilter('completedOwner',completedOwner)+'</div>':'')+
@@ -652,10 +718,12 @@ function renderTeam(){
   $('#main').innerHTML=h;
   $('#tOwner').onchange=function(){teamOwner=this.value;renderTeam()};
   $('#tStatus').onchange=function(){teamStatus=this.value;renderTeam()};
+  if($('#tGoal'))$('#tGoal').onchange=function(){teamGoal=this.value;renderTeam()};
   if(completed.length)$('#completedOwner').onchange=function(){completedOwner=this.value;renderTeam()};
   function showTaskForm(f,x,close){
     var nextRank=D.tasks.filter(function(task){return task.status!=='완료'}).length+1;
-    var v=x||{name:'',priority:nextRank,owner:'',status:'진행중',due:'',cat:'',issue:'',link:''};
+    var v=x||{name:'',priority:nextRank,owner:'',status:'진행중',due:'',cat:'',issue:'',link:'',cycle:'',goal:'',partner:''};
+    var goals=D.goals||[];
     var previousNext=x?latestNext(x.name):'';
     var recordFields='<fieldset class="task-record-fields"><legend>진행 기록'+(x?'':' (선택)')+'</legend>'+
       '<label class="lab" for="task-record-date">기록 날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">'+
@@ -666,6 +734,12 @@ function renderTeam(){
     var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
       '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>'+
+      '<div class="row2"><div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="예: 매주, 매년 11월">'+
+      '</div><div><label class="lab">과제 번호</label><select class="field" name="goal"><option value="">없음</option>'+
+      goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===v.goal?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
+      (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select></div></div>'+
+      '<div class="meta" style="margin-top:4px">주기를 비워 두면 한 번 하는 일이에요.</div>'+
+      '<label class="lab">협의</label><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">'+
       '<label class="lab">이슈·비고</label><textarea class="field" name="issue">'+esc(v.issue)+'</textarea><label class="lab">관련 링크</label><textarea class="field" name="link">'+esc(v.link)+'</textarea>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
@@ -676,15 +750,16 @@ function renderTeam(){
       var waiting=openRequestsOf(x).length;
       if(waiting){toast('처리 안 된 확인 요청이 '+waiting+'건 있어 삭제할 수 없어요.',true);return}
       if(!confirm('‘'+x.name+'’ 업무를 삭제할까요?'))return;
-      call('deleteTask',[x.no,{name:x.name,cat:x.cat,owner:x.owner,status:x.status,due:x.due,issue:x.issue,link:x.link},me],this,'업무를 삭제했어요');
+      call('deleteTask',[x.no,taskBase(x),me],this,'업무를 삭제했어요');
     };
     form.onsubmit=function(e){
       e.preventDefault();
       var get=function(n){return form.elements.namedItem(n).value};
       var task={id:x?x.no:'',name:get('name'),priority:get('priority'),
         owners:Array.from(form.querySelectorAll('[name=owner]:checked')).map(function(el){return el.value}),
-        status:get('status'),due:get('due'),cat:get('cat'),issue:get('issue'),link:get('link')};
-      if(x)task.base={name:x.name,cat:x.cat,owner:x.owner,status:x.status,due:x.due,issue:x.issue,link:x.link};
+        status:get('status'),due:get('due'),cat:get('cat'),issue:get('issue'),link:get('link'),
+        cycle:get('cycle'),goal:get('goal'),partner:get('partner')};
+      if(x)task.base=taskBase(x);
       task.record={date:get('recordDate'),done:get('recordDone'),next:get('recordNext')};
       call(x?'editTask':'addTask',[task],form.querySelector('[type=submit]'));
     };
@@ -708,6 +783,52 @@ function renderTeam(){
       showTaskForm(slot.firstElementChild,task,closeForms);
     };
   });
+}
+
+/* ---------- 연간 달력 ---------- */
+function yearItem(task,extra,late){
+  return '<div class="year-item">'+homeTaskButton(task)+(task.goal?'<span class="tag" title="'+esc(goalLabel(task.goal))+'">'+esc(task.goal)+'</span>':'')+
+    '<span class="meta">'+esc([task.owner||'담당 미정',task.partner?'협의 '+task.partner:''].filter(Boolean).join(' · '))+
+    (extra?' · <span'+(late?' class="bad"':'')+'>'+esc(extra)+'</span>':'')+'</span></div>';
+}
+function yearRow(label,sub,items,cls){
+  return '<div class="year-row'+(cls?' '+cls:'')+'"><div class="m">'+label+(sub?'<small>'+sub+'</small>':'')+'</div><div class="year-items">'+
+    (items.length?items.join(''):'<span class="year-empty">없음</span>')+'</div></div>';
+}
+function renderYear(){
+  var t=D.today,y=+t.slice(0,4),m0=+t.slice(5,7),thisMonth=t.slice(0,7);
+  var open=D.tasks.filter(function(x){return x.status!=='완료'&&matchGoal(x,yearGoal)})
+    .sort(function(a,b){return taskPriority(a)-taskPriority(b)});
+  var every=open.filter(function(x){return cycleMonths(x.cycle)==='all'});
+  var sometimes=open.filter(function(x){return x.cycle&&cycleMonths(x.cycle)===null});
+  var once=open.filter(function(x){return !x.cycle});
+  var h='<div class="tools">'+goalFilter('yGoal',yearGoal)+'<span class="meta">앞으로 12달 동안 챙길 일이에요. 주기와 마감일로 달에 놓여요.</span></div><div class="year">';
+  h+=yearRow('매주·매월','',every.map(function(x){return yearItem(x,x.cycle)}));
+  var empty=[]; // 이어지는 빈 달은 한 줄로 묶는다
+  function flush(){
+    if(!empty.length)return;
+    var a=empty[0],b=empty[empty.length-1];
+    h+=yearRow(a.m+'월'+(empty.length>1?'~'+b.m+'월':''),'',[],'blank');
+    empty=[];
+  }
+  for(var i=0;i<12;i++){
+    var mm=(m0-1+i)%12+1,yy=y+Math.floor((m0-1+i)/12),key=yy+'-'+String(mm).padStart(2,'0');
+    var items=open.filter(function(x){var c=cycleMonths(x.cycle);return Array.isArray(c)&&c.indexOf(mm)>=0}).map(function(x){return yearItem(x,x.cycle)})
+      .concat(once.filter(function(x){return isDate(x.due)&&(x.due.slice(0,7)===key||(i===0&&x.due.slice(0,7)<thisMonth))})
+        .sort(function(a,b){return a.due.localeCompare(b.due)})
+        .map(function(x){var late=x.due.slice(0,7)<thisMonth;return yearItem(x,(late?'마감 지남 ':'마감 ')+md(x.due),late)}));
+    if(!items.length&&i>0){empty.push({m:mm,y:yy});continue}
+    flush();
+    h+=yearRow(mm+'월',(i===0||mm===1)?yy+'년':'',items,i===0?'now':'');
+  }
+  flush();
+  h+=yearRow('때마다','달이 정해지지 않은 주기',sometimes.map(function(x){return yearItem(x,x.cycle)}));
+  var undated=once.filter(function(x){return !isDate(x.due)});
+  h+='</div><details class="home-history" style="margin-top:12px"><summary>시기 미정 ('+undated.length+'건)</summary><div class="year-items" style="padding:6px 0 8px">'+
+    (undated.length?undated.map(function(x){return yearItem(x)}).join(''):'<span class="year-empty">없음</span>')+'</div></details>';
+  $('#main').innerHTML=h;
+  if($('#yGoal'))$('#yGoal').onchange=function(){yearGoal=this.value;renderYear()};
+  wireOpenTask();
 }
 
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});

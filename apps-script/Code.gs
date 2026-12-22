@@ -4,14 +4,15 @@
 
 const TZ = 'Asia/Seoul';
 const SH = { tasks: '업무리스트', records: '업무기록', requests: '확인요청', news: '파트 소식', plans: '개선과제', lists: '목록', trash: '삭제한 업무' };
-const COLS = { tasks: 9, records: 9, requests: 11, news: 5, plans: 6, trash: 11, lists: 3 };
+// 업무리스트 J~L: 주기 · 과제 번호 · 협의 / 목록 D: 과제(10대 과제 번호와 이름)
+const COLS = { tasks: 12, records: 9, requests: 11, news: 5, plans: 6, trash: 14, lists: 4 };
 const D_ = 'yyyy-mm-dd';
 const FORMATS = {
-  tasks: ['0', '0', '@', '@', '@', '@', D_, '@', '@'],
+  tasks: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@'],
   records: ['0', '0', '@', D_, '@', '@', '@', '@', '@'],
   requests: ['0', '0', '@', D_, '@', '@', '@', '@', '@', '@', '@'],
   news: [D_, '@', '@', '@', '@'],
-  trash: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@']
+  trash: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@', '@', '@']
 };
 const STATUSES = ['진행중', '대기', '보류', '완료'];
 
@@ -149,12 +150,14 @@ function column_(index) {
 }
 function names_() { return column_(2); }
 function cats_() { return column_(1); }
+function goals_() { return column_(3); }
 
 function readTasks_() {
   return rows_('tasks').filter(function (x) { return str_(x.v[2]); }).map(function (x) {
     const v = x.v;
     return { r: x.r, no: str_(v[0]), priority: Number(v[1]) || 0, name: str_(v[2]), cat: str_(v[3]), owner: str_(v[4]),
-             status: str_(v[5]), due: str_(v[6]), issue: str_(v[7]), link: str_(v[8]) };
+             status: str_(v[5]), due: str_(v[6]), issue: str_(v[7]), link: str_(v[8]),
+             cycle: str_(v[9]), goal: str_(v[10]), partner: str_(v[11]) };
   });
 }
 
@@ -178,7 +181,7 @@ function getData() {
     const v = x.v;
     return { no: Number(v[0]) || 999, title: str_(v[1]), why: str_(v[2]), first: str_(v[3]), stage: str_(v[4]), memo: str_(v[5]) };
   }).sort(function (a, b) { return a.no - b.no; });
-  return { today: today_(), names: names_(), cats: cats_(), tasks: tasks, records: records.concat(requests), news: news, plans: plans };
+  return { today: today_(), names: names_(), cats: cats_(), goals: goals_(), tasks: tasks, records: records.concat(requests), news: news, plans: plans };
 }
 
 function withLock_(fn) {
@@ -200,6 +203,8 @@ function member_(name) {
 }
 
 /* 업무 */
+// 저장 직전에 다른 사람이 바꿨는지 비교하는 칸
+const TASK_KEYS_ = ['name', 'cat', 'owner', 'status', 'due', 'issue', 'link', 'cycle', 'goal', 'partner'];
 function addTask(p) { return saveTask_(p, false); }
 function editTask(p) { return saveTask_(p, true); }
 
@@ -232,7 +237,7 @@ function saveTask_(p, editing) {
     const existing = editing ? tasks.filter(function (t) { return t.no === String(p.id); })[0] : null;
     if (editing && !existing) throw new Error('업무를 찾지 못했어요. 새로고침해 주세요.');
     if (tasks.some(function (t) { return t.name === name && t !== existing; })) throw new Error('이미 등록된 업무명이에요.');
-    if (existing && p.base && ['name', 'cat', 'owner', 'status', 'due', 'issue', 'link'].some(function (k) { return str_(p.base[k]) !== existing[k]; })) {
+    if (existing && p.base && TASK_KEYS_.some(function (k) { return str_(p.base[k]) !== existing[k]; })) {
       throw new Error('다른 사람이 먼저 수정한 업무예요. 새로고침 후 다시 저장해 주세요.');
     }
 
@@ -249,6 +254,9 @@ function saveTask_(p, editing) {
     task.due = p.due || '';
     task.issue = text_(p.issue);
     task.link = text_(p.link);
+    task.cycle = text_(p.cycle);
+    task.goal = text_(p.goal);
+    task.partner = text_(p.partner);
     if (!existing) tasks.push(task);
     if (!newlyCompleted) {
       const first = completed ? tasks.filter(function (t) { return t.status !== '완료'; }).length + 1 : 1;
@@ -259,7 +267,8 @@ function saveTask_(p, editing) {
       return (a.status === '완료' ? 1 : 0) - (b.status === '완료' ? 1 : 0) || byRank_(a, b);
     }).forEach(function (t, i) { t.priority = i + 1; });
 
-    const values = [id_(task.no), task.priority, task.name, task.cat, task.owner, task.status, task.due ? date_(task.due) : '', task.issue, task.link];
+    const values = [id_(task.no), task.priority, task.name, task.cat, task.owner, task.status, task.due ? date_(task.due) : '', task.issue, task.link,
+      task.cycle, task.goal, task.partner];
     if (existing) {
       update_('tasks', task.r, values);
     } else {
@@ -286,7 +295,7 @@ function deleteTask(id, base, me) {
     const tasks = readTasks_();
     const task = tasks.filter(function (t) { return t.no === String(id); })[0];
     if (!task) throw new Error('업무를 찾지 못했어요. 새로고침해 주세요.');
-    if (!base || ['name', 'cat', 'owner', 'status', 'due', 'issue', 'link'].some(function (k) { return str_(base[k]) !== task[k]; })) {
+    if (!base || TASK_KEYS_.some(function (k) { return str_(base[k]) !== task[k]; })) {
       throw new Error('다른 사람이 먼저 수정한 업무예요. 새로고침 후 다시 확인해 주세요.');
     }
     const open = rows_('requests').filter(function (x) {
@@ -298,11 +307,11 @@ function deleteTask(id, base, me) {
     const sh = sheet_(SH.tasks);
     if (!ss_().getSheetByName(SH.trash)) {
       const created = ss_().insertSheet(SH.trash, ss_().getNumSheets());
-      created.getRange(1, 1, 1, COLS.trash).setValues([sh.getRange(1, 1, 1, 9).getValues()[0].concat(['삭제 일시', '삭제한 사람'])]);
+      created.getRange(1, 1, 1, COLS.trash).setValues([sh.getRange(1, 1, 1, 9).getValues()[0].concat(['삭제 일시', '삭제한 사람', '주기', '과제 번호', '협의'])]);
       created.setFrozenRows(1);
     }
     append_('trash', [id_(task.no), task.priority, task.name, task.cat, task.owner, task.status, task.due ? date_(task.due) : '',
-      text_(task.issue), text_(task.link), now_(), by]);
+      text_(task.issue), text_(task.link), now_(), by, text_(task.cycle), text_(task.goal), text_(task.partner)]);
     SpreadsheetApp.flush();
     sh.deleteRow(task.r);
     ROWS_.tasks = rows_('tasks').filter(function (x) { return x.r !== task.r; });
