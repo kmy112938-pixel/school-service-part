@@ -217,6 +217,11 @@ function byRank_(a, b) {
   return x === y ? 0 : x - y;
 }
 
+// 이벤트 업무: 이름에 '이벤트'·'공모전'이 있고 기획·효과 분석 업무가 아닌 것
+function isEventName_(name) {
+  return /이벤트|공모전/.test(name) && !/기획|효과 분석/.test(name);
+}
+
 function saveTask_(p, editing) {
   p = p || {};
   const name = text_(p.name), rank = Number(p.priority);
@@ -259,6 +264,14 @@ function saveTask_(p, editing) {
     task.partner = text_(p.partner);
     task.agree = text_(p.agree);
     if (!existing) tasks.push(task);
+    // 이벤트를 완료하면 2주 뒤 마감인 '효과 분석' 할 일을 자동으로 만든다 (이미 있으면 만들지 않음)
+    let follow = null;
+    if (newlyCompleted && isEventName_(name) && !tasks.some(function (t) { return t.name === name + ' 효과 분석'; })) {
+      follow = { no: '', r: 0, priority: 999999, name: name + ' 효과 분석', cat: task.cat, owner: task.owner, status: '진행중',
+        due: Utilities.formatDate(new Date(Date.now() + 14 * 864e5), TZ, 'yyyy-MM-dd'),
+        issue: '이벤트를 완료해서 자동으로 생긴 할 일', link: '', cycle: '', goal: task.goal || '7-3', partner: task.partner, agree: '' };
+      tasks.push(follow);
+    }
     if (!newlyCompleted) {
       const first = completed ? tasks.filter(function (t) { return t.status !== '완료'; }).length + 1 : 1;
       peers.splice(Math.max(0, rank - first), 0, task);
@@ -275,6 +288,12 @@ function saveTask_(p, editing) {
     } else {
       append_('tasks', values);
       task.r = rows_('tasks')[rows_('tasks').length - 1].r;
+    }
+    if (follow) {
+      follow.no = String(nextTaskId_());
+      append_('tasks', [id_(follow.no), follow.priority, follow.name, follow.cat, follow.owner, follow.status, date_(follow.due), follow.issue, '',
+        '', follow.goal, follow.partner, '']);
+      follow.r = rows_('tasks')[rows_('tasks').length - 1].r;
     }
     writePriorities_(tasks);
     if (existing && oldName !== name) renameTask_(task.no, oldName, name);

@@ -231,10 +231,11 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-cell{grid-row:1;border-left:1px solid #EEF1F5;border-bottom:1px solid #EEF1F5;position:relative}
 .rm-cell.jan{border-left:2px solid #9DB8E0}
 .rm-cell .today{position:absolute;top:0;bottom:-1px;width:2px;background:#E2453C;z-index:1}
-.rm-grp{grid-row:1;grid-column:1;background:#F2F6FC;border-bottom:1px solid #EEF1F5;padding:10px 10px;font-size:13px;color:#16325C;line-height:1.3;position:sticky;left:0;z-index:3}
+.rm-grp{grid-row:1;grid-column:1;background:#F7F9FC;border-bottom:1px solid #EEF1F5;padding:10px 10px;font-size:12.5px;color:#16325C;line-height:1.3;position:sticky;left:0;z-index:3}
 .rm-grp b{display:block;font:700 15px Arial,sans-serif;color:#0050B9}
-.rm-grp.cont{color:transparent}.rm-grp.cont b{color:transparent}
-.rm-row.gfirst .rm-grp{border-top:2px solid #D6E4F7}
+.rm-grp b{font-size:14px}
+.rm-row:not(.rm-head) .rm-name{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start}
+.rm-name .pr{font:700 13px/22px Arial,sans-serif;color:#7D7D7D}
 .rm-name{grid-row:1;grid-column:2;padding:9px 12px;border-bottom:1px solid #EEF1F5;background:#fff;position:sticky;left:132px;z-index:3}
 .rm-name .task-name-button{font-size:15px;color:#212121;text-decoration:none}
 .rm-name .task-name-button:hover{color:#0050B9;text-decoration:underline}
@@ -258,6 +259,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-bar.some .t{color:#7D7D7D;font-weight:600}
 .rm-undated{margin-top:12px}
 .rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
+.ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
 /* 마감일 바로 바꾸기 */
 .due-in{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;background:#fff;color:inherit;margin-left:6px}
 .due-pick{position:relative;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -428,6 +430,7 @@ function call(fn,args,btn,okMsg){
    if(conflict&&!confirm('우선순위 '+rank+'번에 ‘'+conflict.name+'’ 업무가 있습니다.\n기존 업무의 우선순위를 자동 조정하고 저장할까요?'))return;
    p.me=me;
    okText=newlyCompleted&&existing?'완료 처리하고 우선순위를 다시 정렬했어요':conflict?'우선순위를 조정하고 저장했어요':hasRecord?'업무와 진행 기록을 저장했어요':existing?'업무를 저장했어요':'업무를 추가했어요';
+   if(newlyCompleted&&isEventName(name)&&!D.tasks.some(function(t){return t.name===name+' 효과 분석'}))okText='완료했어요 · ‘'+name+' 효과 분석’ 할 일을 만들었어요(마감 2주 뒤)';
    done=function(){
     if(completed){if(completedOwner&&!p.owners.includes(completedOwner))completedOwner=''}
     else{
@@ -813,6 +816,7 @@ function renderTeam(){
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
       '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
+      '<div class="ev-hint" data-ev-hint></div>'+
       '<div class="task-edit-grid">'+recordFields+'<fieldset><legend>업무 정보</legend>'+taskFields+'</fieldset></div></form>';
     var form=f.querySelector('form');form.querySelector('[data-cancel]').onclick=close;
     if(x)form.querySelector('[data-delete]').onclick=function(){
@@ -832,6 +836,9 @@ function renderTeam(){
       task.record={date:get('recordDate'),done:get('recordDone'),next:get('recordNext')};
       call(x?'editTask':'addTask',[task],form.querySelector('[type=submit]'));
     };
+    var evHint=function(){var n=form.elements.namedItem('name').value;form.querySelector('[data-ev-hint]').innerHTML=isEventName(n)?
+      '<span>이벤트 업무예요. 상태를 <b>완료</b>로 바꾸면 ‘'+esc(n.trim())+' 효과 분석’ 할 일이 2주 뒤 마감으로 자동으로 생겨요.</span>':''};
+    form.elements.namedItem('name').addEventListener('input',evHint);evHint();
     form.elements.namedItem(x?'recordDone':'name').focus();
   }
   var editButtons=document.querySelectorAll('[data-edit-task]');
@@ -857,6 +864,8 @@ function renderTeam(){
 /* ---------- 연간 달력 (로드맵형) ---------- */
 // 이번 달부터 12달: [{y,m}]
 function yearMonths(){var y=+D.today.slice(0,4),m=+D.today.slice(5,7),out=[];for(var i=0;i<12;i++)out.push({y:y+Math.floor((m-1+i)/12),m:(m-1+i)%12+1});return out}
+// 이벤트 업무: 이름에 '이벤트'·'공모전'이 있고 기획·효과 분석 업무가 아닌 것 (서버 isEventName_과 같게)
+function isEventName(name){return /이벤트|공모전/.test(name||'')&&!/기획|효과 분석/.test(name||'')}
 function isLate(task){return !task.cycle&&isDate(task.due)&&task.due<D.today&&task.status!=='완료'}
 // 날짜 칸: 바꾸면 바로 저장 (보이는 칸 / 글자 위에 겹친 투명 칸)
 function dueInput(task,hidden){return '<input type="date" class="'+(hidden?'':'due-in')+'" data-due-id="'+esc(task.no)+'" data-old="'+esc(task.due||'')+'" value="'+esc(isDate(task.due)?task.due:'')+'" aria-label="'+esc(task.name)+' 마감일">'}
@@ -895,12 +904,12 @@ function noteMarks(task){
   if(String(task.issue||'').trim())out+='<span class="mk i" title="'+esc('이슈: '+task.issue)+'">이슈</span>';
   return out;
 }
-function yearLine(task,months,grp,first){
-  var bars=yearBars(task,months);
-  return '<div class="rm-row'+(first?' gfirst':'')+'">'+
-    '<div class="rm-grp'+(first?'':' cont')+'"><b>'+esc(grp.code||'기타')+'</b>'+esc(grp.code?grp.label.slice(grp.code.length).trim():'과제 번호 없음')+'</div>'+
-    '<div class="rm-name">'+homeTaskButton(task)+
-    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+noteMarks(task)+'</div></div>'+
+function yearLine(task,months){
+  var bars=yearBars(task,months),gl=task.goal?goalLabel(task.goal):'';
+  return '<div class="rm-row">'+
+    '<div class="rm-grp">'+(task.goal?'<b>'+esc(task.goal)+'</b>'+esc(gl.slice(task.goal.length).trim()):'')+'</div>'+
+    '<div class="rm-name"><span class="pr">'+esc(Number.isFinite(taskPriority(task))?taskPriority(task):'')+'</span><div>'+homeTaskButton(task)+
+    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+noteMarks(task)+'</div></div></div>'+
     yearCells(months)+bars.map(function(b){
       var once=/once/.test(b.cls);
       return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+3)+' / '+(b.to+4)+'"><span class="t">'+
@@ -928,10 +937,6 @@ function renderYear(){
   var open=base.filter(function(x){return x.status!=='완료'&&matchGoal(x,yearGoal)}).sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var late=open.filter(isLate);
   var dated=open.filter(function(x){return !isLate(x)&&(x.cycle||isDate(x.due))}),undated=open.filter(function(x){return !x.cycle&&!isDate(x.due)});
-  var codes=(D.goals||[]).map(function(g){return g.split(/\s+/)[0]});
-  var groups=codes.map(function(c){return {code:c,label:goalLabel(c),items:dated.filter(function(x){return x.goal===c})}})
-    .concat([{code:'',label:'과제 번호 없음',items:dated.filter(function(x){return !x.goal||codes.indexOf(x.goal)<0})}])
-    .filter(function(g){return g.items.length});
   var h=summaryBand(base);
   // 과제 타일: 업무가 있는 과제만, 누르면 그 과제만
   var tiles=(D.goals||[]).map(function(g){var c=g.split(/\s+/)[0];return {c:c,g:g,n:base.filter(function(x){return x.status!=='완료'&&x.goal===c}).length}}).filter(function(x){return x.n});
@@ -941,15 +946,12 @@ function renderYear(){
   if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 '+late.length+'건 · 날짜를 눌러 새 마감일을 고르면 바로 저장돼요</div><div class="its">'+
     late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'</div>'}).join('')+'</div></div>';
   var pct=todayPct();
-  h+='<div class="rm"><div class="rm-row rm-head"><div class="rm-grp">과제</div><div class="rm-name">업무</div>'+months.map(function(x,i){
+  h+='<div class="rm"><div class="rm-row rm-head"><div class="rm-grp">과제</div><div class="rm-name">우선순위 · 업무</div>'+months.map(function(x,i){
       return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+3)+'">'+(i===0?'<span class="tdl" style="left:'+pct+'%">오늘</span><span class="today" style="left:'+pct+'%"></span>':'')+
         ((i===0||x.m===1)?'<span class="y">'+x.y+'</span>':'')+x.m+'월</div>'}).join('')+
     '<div class="rm-help">협업</div></div>';
-  h+=groups.length?groups.map(function(g){
-    var rows=g.items.map(function(x){var b=yearBars(x,months);return {x:x,a:b.length?b[0].from:99,z:b.length?b[b.length-1].to:99}})
-      .sort(function(p,q){return p.a-q.a||p.z-q.z});
-    return rows.map(function(r,i){return yearLine(r.x,months,g,i===0)}).join('');
-  }).join(''):'<div class="empty" style="border:0">이 조건에 맞는 업무가 없어요.</div>';
+  // 우선순위 순서 (업무리스트와 같은 순서)
+  h+=dated.length?dated.map(function(x){return yearLine(x,months)}).join(''):'<div class="empty" style="border:0">이 조건에 맞는 업무가 없어요.</div>';
   h+='</div>';
   h+='<details class="home-history rm-undated"><summary>시기 미정 ('+undated.length+'건) · 마감일이나 주기를 넣으면 달력에 놓여요</summary><div style="padding:4px 0 8px">'+
     (undated.length?undated.map(function(x){
