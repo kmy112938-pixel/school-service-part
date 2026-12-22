@@ -21,7 +21,7 @@ function doGet() {
 }
 
 function doPost(e) {
-  const api = { getData: getData, addTask: addTask, editTask: editTask, deleteTask: deleteTask, addRecord: addRecord, updateRequest: updateRequest, addNews: addNews };
+  const api = { getData: getData, addTask: addTask, editTask: editTask, setDue: setDue, deleteTask: deleteTask, addRecord: addRecord, updateRequest: updateRequest, addNews: addNews };
   let out;
   ROWS_ = {};
   try {
@@ -279,6 +279,19 @@ function saveTask_(p, editing) {
     writePriorities_(tasks);
     if (existing && oldName !== name) renameTask_(task.no, oldName, name);
     if (hasRecord) putRecord_(task, rec.date, author, rec.done, rec.next);
+    return getData();
+  });
+}
+// 마감일만 바꾸기 (화면에서 날짜를 바로 고칠 때). oldDue가 지금 값과 다르면 다른 사람이 먼저 바꾼 것
+function setDue(id, due, oldDue) {
+  due = String(due || '').trim();
+  if (due) date_(due);
+  return withLock_(function () {
+    const task = readTasks_().filter(function (t) { return t.no === String(id); })[0];
+    if (!task) throw new Error('업무를 찾지 못했어요. 새로고침해 주세요.');
+    if (task.due !== String(oldDue || '')) throw new Error('다른 사람이 먼저 마감일을 바꿨어요. 새로고침해 주세요.');
+    sheet_(SH.tasks).getRange(task.r, 7).setNumberFormat(D_).setValue(due ? date_(due) : '');
+    rows_('tasks').forEach(function (x) { if (x.r === task.r) x.v[6] = due; });
     return getData();
   });
 }
