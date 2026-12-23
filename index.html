@@ -836,17 +836,17 @@ function taskDetailCell(label,content,cssClass){
 }
 function teamTaskTable(rows,ws,emptyText){
   return rows.length?'<div class="team-table-wrap"><table role="table"><thead class="team-head" role="rowgroup"><tr role="row">'+
-    '<th class="task-priority" scope="col" role="columnheader">우선순위</th><th class="task-title" scope="col" role="columnheader">업무명</th>'+
+    '<th class="task-priority" scope="col" role="columnheader">우선순위</th><th class="task-due" scope="col" role="columnheader">마감</th><th class="task-title" scope="col" role="columnheader">업무명</th>'+
     '<th class="task-next" scope="col" role="columnheader">진행</th><th class="task-related" scope="col" role="columnheader">관련 링크</th>'+
-    '<th class="task-due" scope="col" role="columnheader">마감</th><th class="task-status" scope="col" role="columnheader">상태</th>'+
+    '<th class="task-status" scope="col" role="columnheader">상태</th>'+
     '<th class="task-owner" scope="col" role="columnheader">담당자</th>'+
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
         var rank=taskPriority(x),taskId=esc(x.no);
-        return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
+        return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+taskDetailCell('마감',(x.due?esc(md(x.due)):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
           issText(x)+'</td>'+
           taskDetailCell('진행',progressPair(x),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
-          taskDetailCell('마감',(x.due?esc(md(x.due)):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
+          taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
           '<td class="task-edit" role="cell"><button class="btn small" type="button" data-edit-task="'+taskId+'" aria-expanded="false">수정</button></td></tr>'+
           '<tr hidden data-edit-slot="'+taskId+'" role="row"><td colspan="8" role="cell"></td></tr>';
       }).join('')+'</tbody></table></div>'
@@ -889,9 +889,9 @@ function renderTeam(){
       '<div class="task-record-grid"><div><label class="lab" for="task-record-done">한 일</label>'+
       '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div>'+
       '<div><label class="lab">할 일</label>'+todoBox()+'</div></div></fieldset>';
-    var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div>'+
+    var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div></div>'+
+      '<div class="row2"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div><div></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
-      '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div></div></div>'+
       '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행 기록에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
       '<details class="more-fields"'+([v.cat,v.cycle,v.goal,v.partner,v.agree,v.link].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제·협의·링크</summary>'+
       '<div class="row2"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div></div></div>'+
