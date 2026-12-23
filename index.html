@@ -225,7 +225,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .assign-note{margin:-4px 0 14px;padding:8px 12px;border-radius:8px;background:#FFF7E6;border:1px solid #F5D9A8;font-size:14.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .more-fields{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
 .more-fields summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink-2);padding:4px 0}
-/* 막힌 점·주의: 업무명 옆 작은 체크 아이콘(마우스를 올리면 내용) */
+/* 비고: 업무명 옆 작은 체크 아이콘(마우스를 올리면 내용) */
 .iss{margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--ink-2);font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
 .ck{color:#E07B00;font-weight:700;margin-right:5px}
 .rm-name .ck{margin:0 0 0 2px;cursor:help}
@@ -480,7 +480,7 @@ function taskTags(task){
   if(task.partner&&!String(task.agree||'').trim())tags.push('<span>협의 · '+esc(task.partner)+'</span>'); // 협의 내용이 있으면 그 줄에 부서명이 나온다
   return tags.length?'<div class="task-tags">'+tags.join('')+'</div>':'';
 }
-// 막힌 점·주의: 내용 앞에 색 있는 ✓ 한 글자 (연간 달력처럼 좁은 곳은 ✓만, 마우스를 올리면 내용)
+// 비고: 내용 앞에 색 있는 ✓ 한 글자 (연간 달력처럼 좁은 곳은 ✓만, 마우스를 올리면 내용)
 function issueIcon(task,hoverOnly){
   var t=String(task.issue||'').trim();
   return t&&hoverOnly?'<span class="ck" title="'+esc(t)+'">✓</span>':'';
@@ -847,9 +847,9 @@ function renderHome(){
   // 이슈·협의: 파트 전체에서 꼭 챙길 내용만 한곳에
   var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())&&!mine.some(function(m){return m.t===x})}) // 내 업무 카드에 이미 보이는 건 빼기
     .sort(function(a,b){return (String(b.agree||'').trim()?1:0)-(String(a.agree||'').trim()?1:0)||taskPriority(a)-taskPriority(b)});
-  h+='<section class="home-section notes"><div class="sec-h"><h2>막힌 점·협의 <small>'+notes.length+'</small></h2></div>'+
+  h+='<section class="home-section notes"><div class="sec-h"><h2>비고·협의 <small>'+notes.length+'</small></h2></div>'+
     (notes.length?'<div class="card notes-list">'+notes.map(function(x){return '<div class="nrow"><div>'+homeTaskButton(x)+'<div class="meta">'+esc(x.owner||'담당 미정')+'</div></div><div>'+noteText(x)+'</div></div>'}).join('')+'</div>'
-    :'<div class="empty">적어 둔 막힌 점·협의가 없어요.</div>')+'</section>';
+    :'<div class="empty">적어 둔 비고·협의가 없어요.</div>')+'</section>';
   h+='<section class="home-section"><div class="sec-h"><h2>파트 소식</h2><button class="btn small" type="button" id="newsAdd">+ 소식 올리기</button></div><div id="newsForm"></div>';
   h+=news.length?'<div class="list">'+news.map(function(n){
     var title=n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title);
@@ -980,7 +980,7 @@ function renderTeam(){
       '</div></section>';
     var info='<section class="fbox info"><h4>업무 정보</h4><div class="fg">'+
       F(6,'관련 링크',linksBox(v.link))+
-      F(6,'막힌 점·주의','<textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>')+
+      F(6,'비고','<textarea class="field" name="issue" placeholder="할 일은 진행에 적어 주세요">'+esc(v.issue)+'</textarea>')+
       F(3,'상태','<select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
       F(3,'마감일','<input class="field" type="date" name="due" value="'+esc(v.due)+'">')+
       F(2,'우선순위','<input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'">')+
