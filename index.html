@@ -104,11 +104,12 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .team-table-wrap :is(th,td){padding-inline:8px}
 .team-head th{white-space:nowrap}
 .team-head .task-priority{width:76px}
-.team-head .task-title{width:25%}
+.team-head .task-title{width:22%}
 .team-head .task-due{width:58px}
-.team-head .task-status{width:76px}
-.team-head .task-owner{width:10%}
-.team-head .task-next{width:15%}
+.team-head .task-status{width:112px}
+.team-head .task-owner{width:12%;padding-left:18px!important}
+.team-task-row td:nth-child(7){padding-left:18px}
+.team-head .task-next{width:36%}
 .team-head .task-related{width:12%}
 .team-head .task-edit{width:68px}
 .team-table-wrap .task-links{margin-top:0}
@@ -268,17 +269,15 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-undated{margin-top:12px}
 .rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
 .ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
-/* 하위 업무 */
-.subs{margin-top:6px;font-size:13.5px}
-.subs .sp{font-size:12.5px;font-weight:700;color:#0050B9;margin-bottom:2px}
-.subs .si{display:flex;align-items:flex-start;gap:6px;padding:1px 0}
-.subs .si input{margin-top:3px}
-.subs .si.done span{color:var(--ink-3);text-decoration:line-through}
-.subs .si .x{border:0;background:none;color:var(--ink-3);font-size:14px;line-height:1;padding:0 4px;visibility:hidden}
-.subs .si:hover .x{visibility:visible}
-.subs .add{border:0;border-bottom:1px dashed var(--line);background:none;font-size:13px;padding:2px 0;width:100%;max-width:260px;margin-top:2px}
-.team-task-row .subs .add{opacity:0}.team-task-row:hover .subs .add,.subs .add:focus,.subs .add:not(:placeholder-shown){opacity:1}
-.sub-prog{font:700 11.5px Arial,sans-serif;color:#0050B9;border:1px solid #D6E4F7;border-radius:4px;padding:0 4px}
+.pp{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.45}
+.pp-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
+.pp-row .k{font-size:12.5px;font-weight:700;color:var(--ink-3)}
+.pp-row.next .k{color:#0050B9}
+.pp-row.agree .k{color:#16325C}.pp-row.agree b{color:#16325C}
+.mini-tag{font:600 11.5px Arial,sans-serif;color:#7D7D7D;border:1px solid #DDE2E8;border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.cyc{display:block;font-size:12.5px;color:var(--teal);white-space:nowrap}
+.pp-row .dt{font:600 12.5px Arial,sans-serif;color:var(--ink-3);margin-right:6px}
+.home-task .pp{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .st-sel{border:1px solid var(--line);border-radius:999px;padding:2px 6px;font-size:13.5px;font-weight:700;background:#fff;cursor:pointer}
 .late-box .done-btn{margin-left:4px;font-size:12.5px;padding:1px 8px}
 /* 마감일 바로 바꾸기 */
@@ -673,11 +672,11 @@ function renderHome(){
   h+=mine.length?'<div class="list home-task-list">'+mine.map(function(m){
     var task=m.t,links=taskLinks(task.link),name=esc(task.name);
     return '<div class="card home-task"><div class="home-task-summary"><div class="title">'+
-      homeTaskButton(task)+'</div>'+taskTags(task)+issueLine(task)+subsBlock(task)+
-      taskWeekNotes(task.name,ws,homeRecords)+'</div>'+
-      (m.next?'<div class="next">다음 할 일 · '+esc(m.next)+'</div>':'')+
+      homeTaskButton(task)+'</div>'+issText(task)+
+      progressPair(task)+'</div>'+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
-      '<div class="home-task-meta">'+(task.status==='대기'?'<span class="meta">대기 중</span>':'')+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
+      '<div class="home-task-meta">'+(task.status==='대기'?'<span class="meta">대기 중</span>':'')+(task.cycle?'<span class="tag cycle">'+esc(task.cycle)+'</span>':'')+
+      (task.goal?'<span class="mini-tag" title="'+esc(goalLabel(task.goal))+'">'+esc(task.goal)+'</span>':'')+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
       '<button class="btn small" type="button" data-inline-record="'+name+'">기록</button></div></div><div class="task-editor-slot" data-slot="'+name+'"></div>';
   }).join('')+'</div>':'<div class="empty">진행 중이거나 대기 중인 내 업무가 없어요.</div>';
   h+='</section>';
@@ -734,7 +733,7 @@ function renderHome(){
   $('#main').querySelectorAll('[data-inline-record]').forEach(function(b){
     b.onclick=function(){openHomeEditor('record',b.dataset.inlineRecord,b.closest('.home-task').nextElementSibling)};
   });
-  wireOpenTask();wireSubs();
+  wireOpenTask();
   if($('#goUnassigned'))$('#goUnassigned').onclick=function(){teamOwner='-';teamStatus='';teamGoal='';go('team')};
   $('#main').querySelectorAll('.req').forEach(function(c){
     c.querySelector('[data-reply-toggle]').onclick=function(){c.querySelector('.req-edit').hidden=false;c.querySelector('.req-edit input').focus()};
@@ -772,6 +771,19 @@ function taskPriority(task){
   var n=Number(task.priority||task.no);
   return n>0?n:Infinity;
 }
+// 한 일(가장 최근 진행 현황) → 할 일(가장 최근 다음 할 일)을 한 자리에 위아래로
+function latestDone(name){
+  var best=null;
+  D.records.forEach(function(r){if(r.task===name&&!r.legacy&&String(r.done||'').trim()&&isDate(r.date)&&(!best||r.date>best.date||(r.date===best.date&&r.row>best.row)))best=r});
+  return best;
+}
+function progressPair(task){
+  var name=task.name,d=latestDone(name),n=latestNext(name),ag=String(task.agree||'').trim(),pt=String(task.partner||'').trim();
+  if(!d&&!n&&!ag&&!pt)return '';
+  return '<div class="pp">'+(d?'<div class="pp-row"><span class="k">한 일</span><span><span class="dt">'+esc(md(d.date))+'</span>'+esc(d.done)+'</span></div>':'')+
+    (n?'<div class="pp-row next"><span class="k">할 일</span><span>'+esc(n)+'</span></div>':'')+
+    (ag||pt?'<div class="pp-row agree"><span class="k">협의</span><span>'+(pt?'<b>'+esc(pt)+'</b> ':'')+esc(ag)+'</span></div>':'')+'</div>';
+}
 function taskWeekNotes(name,ws,source){
   var records=recsInWeek(name,ws,source).filter(function(r){return String(r.done||'').trim()})
     .sort(function(a,b){return a.date.localeCompare(b.date)});
@@ -785,19 +797,18 @@ function taskDetailCell(label,content,cssClass){
 function teamTaskTable(rows,ws,emptyText){
   return rows.length?'<div class="team-table-wrap"><table role="table"><thead class="team-head" role="rowgroup"><tr role="row">'+
     '<th class="task-priority" scope="col" role="columnheader">우선순위</th><th class="task-title" scope="col" role="columnheader">업무명</th>'+
-    '<th class="task-next" scope="col" role="columnheader">다음 할 일</th><th class="task-related" scope="col" role="columnheader">관련 링크</th>'+
+    '<th class="task-next" scope="col" role="columnheader">한 일 → 할 일</th><th class="task-related" scope="col" role="columnheader">관련 링크</th>'+
     '<th class="task-due" scope="col" role="columnheader">마감</th><th class="task-status" scope="col" role="columnheader">상태</th>'+
-    '<th class="task-owner" scope="col" role="columnheader">담당자</th><th scope="col" role="columnheader">분류</th>'+
+    '<th class="task-owner" scope="col" role="columnheader">담당자</th>'+
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
         var rank=taskPriority(x),taskId=esc(x.no);
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
-          taskTags(x)+issueLine(x)+subsBlock(x,true)+taskWeekNotes(x.name,ws)+'</td>'+
-          taskDetailCell('다음 할 일',esc(latestNext(x.name)),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
-          taskDetailCell('마감',esc(md(x.due)))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
-          taskDetailCell('분류',esc(x.cat),'task-category')+
+          issText(x)+'</td>'+
+          taskDetailCell('한 일 → 할 일',progressPair(x),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
+          taskDetailCell('마감',(x.due?esc(md(x.due)):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
           '<td class="task-edit" role="cell"><button class="btn small" type="button" data-edit-task="'+taskId+'" aria-expanded="false">수정</button></td></tr>'+
-          '<tr hidden data-edit-slot="'+taskId+'" role="row"><td colspan="9" role="cell"></td></tr>';
+          '<tr hidden data-edit-slot="'+taskId+'" role="row"><td colspan="8" role="cell"></td></tr>';
       }).join('')+'</tbody></table></div>'
     :'<div class="empty">'+esc(emptyText)+'</div>';
 }
@@ -826,7 +837,7 @@ function renderTeam(){
   $('#tOwner').onchange=function(){teamOwner=this.value;renderTeam()};
   $('#tStatus').onchange=function(){teamStatus=this.value;renderTeam()};
   if($('#tGoal'))$('#tGoal').onchange=function(){teamGoal=this.value;renderTeam()};
-  wireSubs();wireStatus();
+  wireStatus();
   if(completed.length)$('#completedOwner').onchange=function(){completedOwner=this.value;renderTeam()};
   function showTaskForm(f,x,close){
     var nextRank=D.tasks.filter(function(task){return task.status!=='완료'}).length+1;
@@ -906,28 +917,6 @@ function renderTeam(){
 function yearMonths(){var y=+D.today.slice(0,4),m=+D.today.slice(5,7),out=[];for(var i=0;i<12;i++)out.push({y:y+Math.floor((m-1+i)/12),m:(m-1+i)%12+1});return out}
 // 이벤트 업무: 이름에 '이벤트'·'공모전'이 있고 기획·효과 분석 업무가 아닌 것 (서버 isEventName_과 같게)
 function isEventName(name){return /이벤트|공모전/.test(name||'')&&!/기획|효과 분석/.test(name||'')}
-// 하위 업무: 한 줄에 하나, '[x] 끝난 일' / '[ ] 남은 일'
-function subsOf(task){return String(task.subs||'').split(/\r?\n/).map(function(l){var m=l.match(/^\s*\[( |x|X)\]\s*(.*)$/);return m?{done:m[1]!==' ',text:m[2].trim()}:{done:false,text:l.trim()}}).filter(function(x){return x.text})}
-function subsText(list){return list.map(function(x){return (x.done?'[x] ':'[ ] ')+x.text}).join('\n')}
-function subsProgress(task){var l=subsOf(task);return l.length?'<span class="sub-prog" title="하위 업무">'+l.filter(function(x){return x.done}).length+'/'+l.length+'</span>':''}
-function subsBlock(task,canAdd){
-  var l=subsOf(task),id=esc(task.no);
-  if(!l.length&&!canAdd)return '';
-  return '<div class="subs" data-subs="'+id+'">'+(l.length?'<div class="sp">하위 업무 '+l.filter(function(x){return x.done}).length+'/'+l.length+'</div>':'')+
-    l.map(function(x,i){return '<label class="si'+(x.done?' done':'')+'"><input type="checkbox" data-sub-i="'+i+'"'+(x.done?' checked':'')+'><span>'+esc(x.text)+'</span>'+
-      '<button type="button" class="x" data-sub-del="'+i+'" aria-label="하위 업무 지우기">×</button></label>'}).join('')+
-    (canAdd?'<input class="add" data-sub-add placeholder="+ 하위 업무 추가 (Enter)">':'')+'</div>';
-}
-function wireSubs(){
-  $('#main').querySelectorAll('[data-subs]').forEach(function(box){
-    var task=D.tasks.find(function(t){return String(t.no)===box.dataset.subs});if(!task)return;
-    var save=function(list,msg){call('setSubs',[task.no,subsText(list),task.subs||''],null,msg)};
-    box.querySelectorAll('[data-sub-i]').forEach(function(cb){cb.onchange=function(){var l=subsOf(task);l[+cb.dataset.subI].done=cb.checked;save(l,cb.checked?'하위 업무를 끝냈어요':'하위 업무를 다시 열었어요')}});
-    box.querySelectorAll('[data-sub-del]').forEach(function(b){b.onclick=function(e){e.preventDefault();var l=subsOf(task);l.splice(+b.dataset.subDel,1);save(l,'하위 업무를 지웠어요')}});
-    var add=box.querySelector('[data-sub-add]');if(!add)return;
-    add.onkeydown=function(e){if(e.key!=='Enter'||e.isComposing)return;var v=add.value.trim();if(!v)return;var l=subsOf(task);l.push({done:false,text:v});save(l,'하위 업무를 추가했어요')};
-  });
-}
 // 상태 바로 바꾸기
 function statusSelect(task){return '<select class="st-sel" data-st-id="'+esc(task.no)+'" aria-label="'+esc(task.name)+' 상태" style="color:var('+(TASK_ST[task.status]||TASK_ST['대기'])[0]+')">'+
   ['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===task.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'}
@@ -986,7 +975,7 @@ function yearLine(task,months){
   var bars=yearBars(task,months),gl=task.goal?goalLabel(task.goal):'';
   return '<div class="rm-row">'+
     '<div class="rm-name"><span class="pr">'+esc(Number.isFinite(taskPriority(task))?taskPriority(task):'')+'</span><div>'+homeTaskButton(task)+
-    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+(task.goal?'<span class="gc" title="'+esc(gl)+'">'+esc(task.goal)+'</span>':'')+subsProgress(task)+noteMarks(task)+'</div></div></div>'+
+    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+(task.goal?'<span class="gc" title="'+esc(gl)+'">'+esc(task.goal)+'</span>':'')+noteMarks(task)+'</div></div></div>'+
     yearCells(months)+bars.map(function(b){
       var once=/once/.test(b.cls);
       return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+2)+' / '+(b.to+3)+'"><span class="t">'+
