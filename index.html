@@ -199,6 +199,8 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:13.5px;color:var(--ink-3)}
 .tag{display:inline-block;border-radius:4px;padding:0 6px;background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap}
 .tag.cycle{background:var(--teal-soft);color:var(--teal)}
+/* 막힌 점·주의: 업무명 옆 작은 체크 아이콘(마우스를 올리면 내용) */
+.ic-issue{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#FFF4DC;border:1.5px solid #F08300;color:#C26A00;font-size:11px;font-weight:700;vertical-align:2px;cursor:help}
 /* 이슈: 업무마다 꼭 챙길 내용 */
 .issue{margin-top:5px;font-size:13.5px;line-height:1.45;color:#7A4A00;background:#FFF4DC;border-left:3px solid #F08300;border-radius:4px;padding:3px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .issue b{margin-right:6px;color:#C26A00}
@@ -377,10 +379,12 @@ function taskTags(task){
   if(task.partner&&!String(task.agree||'').trim())tags.push('<span>협의 · '+esc(task.partner)+'</span>'); // 협의 내용이 있으면 그 줄에 부서명이 나온다
   return tags.length?'<div class="task-tags">'+tags.join('')+'</div>':'';
 }
+function issueIcon(task){var t=String(task.issue||'').trim();return t?'<span class="ic-issue" title="'+esc('막힌 점·주의: '+t)+'" aria-label="'+esc('막힌 점·주의: '+t)+'">✓</span>':''}
+function agreeLine(task){return String(task.agree||'').trim()?'<div class="issue agree"><b>'+esc((task.partner||'')+' 협의').trim()+'</b>'+esc(String(task.agree).trim())+'</div>':''}
 function issueLine(task){
   var out='';
   if(String(task.agree||'').trim())out+='<div class="issue agree"><b>'+esc((task.partner||'')+' 협의').trim()+'</b>'+esc(String(task.agree).trim())+'</div>';
-  if(String(task.issue||'').trim())out+='<div class="issue"><b>이슈</b>'+esc(String(task.issue).trim())+'</div>';
+  if(String(task.issue||'').trim())out+='<div class="issue"><b>막힌 점·주의</b>'+esc(String(task.issue).trim())+'</div>';
   return out;
 }
 function goalFilter(id,value){
@@ -653,7 +657,7 @@ function renderHome(){
   h+=mine.length?'<div class="list home-task-list">'+mine.map(function(m){
     var task=m.t,links=taskLinks(task.link),name=esc(task.name);
     return '<div class="card home-task"><div class="home-task-summary"><div class="title">'+
-      homeTaskButton(task)+'</div>'+taskTags(task)+subsBlock(task)+
+      homeTaskButton(task)+issueIcon(task)+'</div>'+taskTags(task)+subsBlock(task)+
       taskWeekNotes(task.name,ws,homeRecords)+'</div>'+
       (m.next?'<div class="next">다음 할 일 · '+esc(m.next)+'</div>':'')+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
@@ -670,9 +674,9 @@ function renderHome(){
   // 이슈·협의: 파트 전체에서 꼭 챙길 내용만 한곳에
   var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())})
     .sort(function(a,b){return (String(b.agree||'').trim()?1:0)-(String(a.agree||'').trim()?1:0)||taskPriority(a)-taskPriority(b)});
-  h+='<section class="home-section notes"><div class="sec-h"><h2>이슈·협의 <small>'+notes.length+'</small></h2></div>'+
+  h+='<section class="home-section notes"><div class="sec-h"><h2>막힌 점·협의 <small>'+notes.length+'</small></h2></div>'+
     (notes.length?'<div class="card notes-list">'+notes.map(function(x){return '<div class="nrow"><div>'+homeTaskButton(x)+'<div class="meta">'+esc(x.owner||'담당 미정')+'</div></div><div>'+issueLine(x)+'</div></div>'}).join('')+'</div>'
-    :'<div class="empty">적어 둔 이슈·협의가 없어요.</div>')+'</section>';
+    :'<div class="empty">적어 둔 막힌 점·협의가 없어요.</div>')+'</section>';
   h+='<section class="home-section"><div class="sec-h"><h2>처리 안 된 확인 요청 <small>'+openRequests.length+'</small></h2></div>';
   if(openRequests.length)h+='<h3 class="meta home-request-caption">나에게 온 요청 ('+reqs.length+')</h3>';
   h+=reqs.length?'<div class="list">'+reqs.map(function(r){
@@ -770,8 +774,8 @@ function teamTaskTable(rows,ws,emptyText){
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
         var rank=taskPriority(x),taskId=esc(x.no);
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
-          '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
-          taskTags(x)+issueLine(x)+subsBlock(x,true)+taskWeekNotes(x.name,ws)+'</td>'+
+          '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+issueIcon(x)+
+          taskTags(x)+agreeLine(x)+subsBlock(x,true)+taskWeekNotes(x.name,ws)+'</td>'+
           taskDetailCell('다음 할 일',esc(latestNext(x.name)),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
           taskDetailCell('마감',esc(md(x.due)))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
           taskDetailCell('분류',esc(x.cat),'task-category')+
@@ -827,7 +831,7 @@ function renderTeam(){
       '<div class="meta" style="margin-top:4px">주기를 비워 두면 한 번 하는 일이에요.</div>'+
       '<label class="lab">협의 부서</label><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">'+
       '<label class="lab">협의 내용</label><textarea class="field" name="agree" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>'+
-      '<label class="lab">이슈·비고</label><textarea class="field" name="issue">'+esc(v.issue)+'</textarea><label class="lab">관련 링크</label><textarea class="field" name="link">'+esc(v.link)+'</textarea>';
+      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 다음 할 일에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea><label class="lab">관련 링크</label><textarea class="field" name="link">'+esc(v.link)+'</textarea>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
       '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
@@ -954,7 +958,7 @@ function yearCells(months){
 function noteMarks(task){
   var out='';
   if(String(task.agree||'').trim())out+='<span class="mk a" title="'+esc((task.partner||'')+' 협의: '+task.agree)+'">협의</span>';
-  if(String(task.issue||'').trim())out+='<span class="mk i" title="'+esc('이슈: '+task.issue)+'">이슈</span>';
+  out+=issueIcon(task);
   return out;
 }
 function yearLine(task,months){
