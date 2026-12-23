@@ -273,6 +273,8 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-undated{margin-top:12px}
 .rm-undated .year-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #EEF1F4}
 .rm-undated .year-item:last-child{border-bottom:0}
+.due-late{color:var(--bad);font-weight:700}
+.late-box .due-in{color:var(--bad);font-weight:700}
 .late-box .due-in,.rm-undated .due-in{height:32px;padding:4px 8px;font-size:13.5px;margin-left:0}
 .ci .iss{margin-top:1px;font-size:12.5px}
 .ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
@@ -803,7 +805,7 @@ function renderHome(){
   var month=+t.slice(5,7);
   // 내 업무: 진행중 + 대기(남의 답을 기다리는 일도 놓치지 않게), 이번 달이 아닌 주기 업무는 숨김
   var mine=D.tasks.filter(function(x){return (x.status==='진행중'||x.status==='대기')&&ownersOf(x).indexOf(me)>=0&&dueInMonth(x,month)}).map(function(x){
-    var due=isDate(x.due)?x.due:'',dc=!due?'':due<=t?'bad':due<=addDays(t,3)?'warn':'';
+    var due=isDate(x.due)?x.due:'',dc=!due?'':due<t?'bad':due<=addDays(t,3)?'warn':'';
     return {t:x,due:due,dc:dc,next:latestNext(x.name)};
   }).sort(function(a,b){return (a.t.status==='대기'?1:0)-(b.t.status==='대기'?1:0)||(a.due||'9999').localeCompare(b.due||'9999')});
   var unassigned=D.tasks.filter(function(x){return x.status!=='완료'&&!ownersOf(x).length});
@@ -942,7 +944,7 @@ function teamTaskTable(rows,ws,emptyText){
     '<th class="task-owner" scope="col" role="columnheader">담당자</th>'+
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
         var rank=taskPriority(x),taskId=esc(x.no);
-        return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+taskDetailCell('마감',(x.due?esc(md(x.due)):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+
+        return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+taskDetailCell('마감',(x.due?(isLate(x)?'<span class="due-late">'+esc(md(x.due))+'</span>':esc(md(x.due))):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
           issText(x)+'</td>'+
           taskDetailCell('진행',progressPair(x),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
