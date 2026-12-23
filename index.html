@@ -252,6 +252,8 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .fbox .more-fields{margin-top:14px;padding-top:8px;border-top:1px solid #DDE2E8}
 .fbox .more-fields>.fg{margin-top:8px}
 .tf>.fg{margin-top:14px}
+.tf .tf-top{align-items:flex-end;gap:16px}
+.tf .tf-name{flex:0 1 560px;min-width:0}
 .tf .editor-top,.rf .editor-top{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .tf .ev-hint span{margin-top:8px}
 /* 이슈: 업무마다 꼭 챙길 내용 */
@@ -993,8 +995,9 @@ function renderTeam(){
         (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select>')+
       '</div></details></section>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
-    f.innerHTML='<form class="inline-editor task-form tf"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
-      '<div class="fg">'+F(6,'업무명','<input class="field" name="name" required value="'+esc(v.name)+'">')+'</div>'+
+    // 맨 위 한 줄: 업무명 칸 + 버튼 (제목 없이)
+    f.innerHTML='<form class="inline-editor task-form tf"><div class="editor-top tf-top"><div class="tf-name"><label class="fl">업무명</label>'+
+      '<input class="field" name="name" required value="'+esc(v.name)+'" placeholder="'+(x?'':'새 업무 이름을 적어 주세요')+'"></div>'+actions+'</div>'+
       '<div class="ev-hint" data-ev-hint></div>'+prog+info+'</form>';
     var form=f.querySelector('form');form.querySelector('[data-cancel]').onclick=close;
     if(x)form.querySelector('[data-delete]').onclick=function(){
