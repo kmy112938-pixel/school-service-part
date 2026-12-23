@@ -906,13 +906,14 @@ function renderTeam(){
       '<div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
       '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
-      '<details class="more-fields"'+([v.cat,v.cycle,v.goal,v.link].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제·링크</summary>'+
+      '<label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea>'+
+      '<details class="more-fields"'+([v.cat,v.cycle,v.goal].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제</summary>'+
       '<div class="row2"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
       '<div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="비우면 한 번 하는 일 (예: 매년 11월)"></div></div>'+
       '<div class="row2"><div><label class="lab">과제 번호</label><select class="field" name="goal"><option value="">없음</option>'+
       goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===v.goal?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
       (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select></div><div></div></div>'+
-      '<label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩">'+esc(v.link)+'</textarea></details>';
+      '</details>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
       '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
