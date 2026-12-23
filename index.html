@@ -231,7 +231,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-name .ck{margin:0 0 0 2px;cursor:help}
 /* 입력 창 공통 규칙: 12칸 격자, 이름표는 칸 위, 한 줄 칸 38px · 여러 줄 칸 76px, 간격 16/14px */
 .fg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 16px}
-.fg>.s2{grid-column:span 2}.fg>.s3{grid-column:span 3}.fg>.s4{grid-column:span 4}.fg>.s6{grid-column:span 6}.fg>.s8{grid-column:span 8}.fg>.s9{grid-column:span 9}.fg>.s12{grid-column:span 12}
+.fg>.s2{grid-column:span 2}.fg>.s5{grid-column:span 5}.fg>.s10{grid-column:span 10}.fg>.s3{grid-column:span 3}.fg>.s4{grid-column:span 4}.fg>.s6{grid-column:span 6}.fg>.s8{grid-column:span 8}.fg>.s9{grid-column:span 9}.fg>.s12{grid-column:span 12}
 .fi{min-width:0}
 .fl{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--ink-2)}
 .tf .field,.rf .field{height:38px;padding:7px 10px;font-size:14.5px;background:#fff}
@@ -664,7 +664,7 @@ function taskOptions(selected){
 /* ---------- 할 일 체크리스트 (진행 기록용) ----------
    지난번 할 일이 체크 항목으로 들어가고, 체크하면 그 내용이 '한 일'로 옮겨진다. Enter로 새 할 일 추가. */
 function splitTodo(text){return String(text||'').split(/\r?\n| · /).map(function(x){return x.replace(/^[-•·]\s*/,'').trim()}).filter(Boolean)}
-var DONE_HINT='위 할 일을 체크하면 여기로 내려와요. 덧붙일 말만 적어도 돼요.';
+var DONE_HINT='할 일을 체크하면 여기로 옮겨져요. 덧붙일 말만 적어도 돼요.';
 function todoBox(prev){
   return '<div class="todo" data-todo>'+'<div class="todo-items"></div>'+
     '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가 (Enter)" aria-label="할 일 추가"></div>';
@@ -972,11 +972,11 @@ function renderTeam(){
     // 수정 창: 12칸 격자 하나로 맞춘다 (이름표는 모두 칸 위, 한 줄 칸 38px · 여러 줄 칸 76px)
     var F=function(span,label,html,id){return '<div class="fi s'+span+'"><label class="fl"'+(id?' for="'+id+'"':'')+'>'+label+'</label>'+html+'</div>'};
     var prog='<section class="fbox prog"><h4>진행</h4><div class="fg">'+
-      F(3,'날짜','<input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">','task-record-date')+'<div class="s9"></div>'+
-      F(12,'할 일',todoBox())+
-      F(12,'한 일','<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea>','task-record-done')+
-      F(3,'협의 부서','<input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">')+
-      F(9,'협의 내용','<textarea class="field one" name="agree" rows="1" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>')+
+      F(2,'날짜','<input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">','task-record-date')+
+      F(5,'할 일',todoBox())+
+      F(5,'한 일','<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea>','task-record-done')+
+      F(2,'협의 부서','<input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">')+
+      F(10,'협의 내용','<textarea class="field one" name="agree" rows="1" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>')+
       '</div></section>';
     var info='<section class="fbox info"><h4>업무 정보</h4><div class="fg">'+
       F(6,'관련 링크',linksBox(v.link))+
