@@ -122,6 +122,13 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-edit-actions .btn{min-width:78px;min-height:44px;padding:9px 16px;font-size:17px}
 .task-edit-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
 .task-edit-grid fieldset{margin:0;padding:0 12px 12px;min-width:0;border:1px solid var(--line);border-radius:8px}
+/* 영역 구분: 진행(연한 파랑) / 업무 정보(연한 회색) */
+.task-edit-grid .task-record-fields{background:#F3F7FD;border-color:#CFDDF2}
+.task-edit-grid .task-record-fields>legend{color:#0050B9;background:#F3F7FD;padding:2px 8px;border:1px solid #CFDDF2;border-radius:6px}
+.task-edit-grid .task-info-fields{background:#F7F8FA;border-color:#DDE2E8}
+.task-edit-grid .task-info-fields>legend{color:var(--ink-2);background:#F7F8FA;padding:2px 8px;border:1px solid #DDE2E8;border-radius:6px}
+.task-edit-grid .field,.task-edit-grid .todo{background:#fff}
+.task-info-fields .more-fields{border-top-color:#DDE2E8}
 .task-edit-grid legend{font-weight:700}
 .task-edit-grid .row2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .task-edit-grid .field{min-width:0}
@@ -918,7 +925,7 @@ function renderTeam(){
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
       '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
       '<div class="ev-hint" data-ev-hint></div>'+
-      '<div class="task-edit-grid">'+recordFields+'<fieldset><legend>업무 정보</legend>'+taskFields+'</fieldset></div></form>';
+      '<div class="task-edit-grid">'+recordFields+'<fieldset class="task-info-fields"><legend>업무 정보</legend>'+taskFields+'</fieldset></div></form>';
     var form=f.querySelector('form');form.querySelector('[data-cancel]').onclick=close;
     if(x)form.querySelector('[data-delete]').onclick=function(){
       var waiting=openRequestsOf(x).length;
