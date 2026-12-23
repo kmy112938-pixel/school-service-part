@@ -253,6 +253,15 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-undated{margin-top:12px}
 .rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
 .ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
+.todo{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;min-height:70px}
+.todo .ti{display:flex;align-items:flex-start;gap:7px;padding:3px 0;font-size:14.5px;cursor:pointer}
+.todo .ti input{margin-top:4px}
+.todo .ti .x{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:15px;line-height:1;padding:0 4px;visibility:hidden}
+.todo .ti:hover .x{visibility:visible}
+.todo-empty{font-size:13.5px;color:var(--ink-3);padding:3px 0}
+.todo-add{width:100%;border:0;border-top:1px dashed var(--line);margin-top:4px;padding:6px 0 2px;font-size:14px;background:none}
+.todo-add:focus{outline:none;border-top-color:#0050B9}
+textarea[name=recordDone]::placeholder,[data-f=done]::placeholder{color:#AEB6C2}
 .pp{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.45}
 .pp-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
 .pp-row .k{font-size:12.5px;font-weight:700;color:var(--ink-3)}
@@ -571,6 +580,38 @@ function taskOptions(selected){
   return '<option value="">업무를 골라 주세요</option>'+(mine.length?'<optgroup label="내 업무">'+mine.map(opt).join('')+'</optgroup>':'')+
     (others.length?'<optgroup label="그 밖의 업무">'+others.map(opt).join('')+'</optgroup>':'');
 }
+/* ---------- 할 일 체크리스트 (진행 기록용) ----------
+   지난번 할 일이 체크 항목으로 들어가고, 체크하면 그 내용이 '한 일'로 옮겨진다. Enter로 새 할 일 추가. */
+function splitTodo(text){return String(text||'').split(/\r?\n| · /).map(function(x){return x.replace(/^[-•·]\s*/,'').trim()}).filter(Boolean)}
+var DONE_HINT='할 일을 체크하면 여기로 옮겨져요. 덧붙일 말만 적어도 돼요.';
+function todoBox(prev){
+  return '<div class="todo" data-todo>'+'<div class="todo-items"></div>'+
+    '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가 (Enter)" aria-label="할 일 추가"></div>';
+}
+function wireTodo(box,doneEl,prev){
+  var items=splitTodo(prev),list=box.querySelector('.todo-items');
+  box.dataset.prev=items.join('\n');
+  function draw(){
+    list.innerHTML=items.length?items.map(function(t,i){return '<label class="ti"><input type="checkbox" data-i="'+i+'"><span>'+esc(t)+'</span>'+
+      '<button type="button" class="x" data-x="'+i+'" aria-label="할 일 지우기">×</button></label>'}).join(''):'<div class="todo-empty">남은 할 일이 없어요</div>';
+    list.querySelectorAll('[data-i]').forEach(function(cb){cb.onchange=function(){
+      var t=items.splice(+cb.dataset.i,1)[0];
+      doneEl.value=(doneEl.value.trim()?doneEl.value.replace(/\s+$/,'')+'\n':'')+t;draw();
+    }});
+    list.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(e){e.preventDefault();items.splice(+b.dataset.x,1);draw()}});
+  }
+  var add=box.querySelector('[data-todo-add]');
+  add.onkeydown=function(e){if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();var v=add.value.trim();if(!v)return;items.push(v);add.value='';draw()};
+  box._items=function(){var v=add.value.trim();return v?items.concat([v]):items.slice()};
+  box._reset=function(p){items=splitTodo(p);box.dataset.prev=items.join('\n');doneEl.value='';draw()};
+  draw();
+}
+// 저장할 값: 한 일 + 남은 할 일. 아무것도 안 바꿨으면 빈 값(기록을 새로 남기지 않음)
+function todoValue(box,doneEl){
+  var next=box._items().join('\n'),done=doneEl.value.trim();
+  if(!done&&next===box.dataset.prev)return {done:'',next:''};
+  return {done:done,next:next};
+}
 function editorHTML(mode,task,embedded){
   var requestOnly=mode==='request';
   return '<div class="inline-editor record-editor" data-mode="'+mode+'">'+
@@ -579,9 +620,8 @@ function editorHTML(mode,task,embedded){
     '<div class="row2"><div><label class="lab">날짜</label><input class="field" type="date" data-f="date" value="'+esc(D.today)+'"></div>'+
     '<div><label class="lab">업무</label><select class="field" data-f="task">'+taskOptions(task)+'</select></div></div>'+
     (requestOnly?'<div data-f="hint"></div>':'<div class="task-record-grid"><div><label class="lab" for="home-record-done">한 일</label>'+
-    '<textarea class="field" data-f="done" id="home-record-done" placeholder="진행한 내용을 적어 주세요"></textarea></div>'+
-    '<div><label class="lab" for="home-record-next">할 일</label><textarea class="field" data-f="next" id="home-record-next" placeholder="(선택)"></textarea>'+
-    '<div data-f="hint"></div></div></div>')+
+    '<textarea class="field" data-f="done" id="home-record-done" placeholder="'+DONE_HINT+'"></textarea></div>'+
+    '<div><label class="lab">할 일</label>'+todoBox()+'<div data-f="hint"></div></div></div>')+
     (requestOnly?'<div data-f="req-fields">':('<div style="margin-top:10px"><button class="btn ghost small" type="button" data-f="req-toggle">+ 확인 요청도 보내기</button></div><div data-f="req-fields" hidden>'))+
     '<label class="lab">받는 사람</label><select class="field" data-f="to"><option value="">받는 사람 선택</option>'+
     D.names.filter(function(n){return n!==me}).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select>'+
@@ -591,19 +631,21 @@ function editorHTML(mode,task,embedded){
 }
 function wireEditor(el,close){
   var f=function(name){return el.querySelector('[data-f="'+name+'"]')};
-  var hint=function(){var n=f('task').value,p=n?latestNext(n):'';f('hint').innerHTML=p?'<div class="hint">지난번 할 일 · '+esc(p)+'</div>':''};
-  f('task').onchange=function(){hint()};hint();
+  var box=el.querySelector('[data-todo]');
+  if(box)wireTodo(box,f('done'),f('task').value?latestNext(f('task').value):'');
+  f('task').onchange=function(){if(box)box._reset(this.value?latestNext(this.value):'')};
   var toggle=f('req-toggle');
   if(toggle)toggle.onclick=function(){f('req-fields').hidden=!f('req-fields').hidden;toggle.textContent=f('req-fields').hidden?'+ 확인 요청도 보내기':'− 요청 빼기'};
   el.querySelectorAll('[data-editor-close],[data-editor-cancel]').forEach(function(b){b.onclick=function(){if(close)close()}});
   el.querySelector('[data-editor-save]').onclick=function(){
-    var btn=this, date=f('date').value,task=f('task').value,done=f('done')?f('done').value.trim():'',next=f('next')?f('next').value.trim():'';
+    var tv=box?todoValue(box,f('done')):{done:'',next:''};
+    var btn=this, date=f('date').value,task=f('task').value,done=tv.done,next=tv.next;
     var withReq=!f('req-fields').hidden,to=withReq?f('to').value:'',req=withReq?f('req').value.trim():'';
     if(!isDate(date)){toast('날짜를 확인해 주세요.',true);f('date').focus();return}
     if(!task){toast('업무를 골라 주세요.',true);f('task').focus();return}
     if(withReq&&!req){toast('요청 내용을 적어 주세요.',true);f('req').focus();return}
     if(withReq&&!to){toast('받는 사람을 골라 주세요.',true);f('to').focus();return}
-    if(!done&&!next&&!req){toast('한 일이나 할 일을 적어 주세요.',true);(f('done')||f('req')).focus();return}
+    if(!done&&!next&&!req){toast('할 일을 체크하거나 한 일을 적어 주세요.',true);(f('done')||f('req')).focus();return}
     call('addRecord',[{date:date,task:task,done:done,next:next,from:me,to:to,req:req}],btn,withReq&& !done&&!next?'요청을 보냈어요':'저장했어요');
   };
 }
@@ -845,9 +887,8 @@ function renderTeam(){
     var recordFields='<fieldset class="task-record-fields"><legend>진행 기록'+(x?'':' (선택)')+'</legend>'+
       '<label class="lab" for="task-record-date">기록 날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">'+
       '<div class="task-record-grid"><div><label class="lab" for="task-record-done">한 일</label>'+
-      '<textarea class="field" id="task-record-done" name="recordDone"></textarea></div>'+
-      '<div><label class="lab" for="task-record-next">할 일</label><textarea class="field" id="task-record-next" name="recordNext"></textarea>'+
-      (previousNext?'<div class="hint">지난번 할 일 · '+esc(previousNext)+'</div>':'')+'</div></div></fieldset>';
+      '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div>'+
+      '<div><label class="lab">할 일</label>'+todoBox()+'</div></div></fieldset>';
     var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
       '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div></div></div>'+
@@ -882,12 +923,14 @@ function renderTeam(){
         status:get('status'),due:get('due'),cat:get('cat'),issue:get('issue'),link:get('link'),
         cycle:get('cycle'),goal:get('goal'),partner:get('partner'),agree:get('agree')};
       if(x)task.base=taskBase(x);
-      task.record={date:get('recordDate'),done:get('recordDone'),next:get('recordNext')};
+      var tv=todoValue(form.querySelector('[data-todo]'),form.elements.namedItem('recordDone'));
+      task.record={date:get('recordDate'),done:tv.done,next:tv.next};
       call(x?'editTask':'addTask',[task],form.querySelector('[type=submit]'));
     };
     var evHint=function(){var n=form.elements.namedItem('name').value;form.querySelector('[data-ev-hint]').innerHTML=isEventName(n)?
       '<span>이벤트 업무예요. 상태를 <b>완료</b>로 바꾸면 ‘'+esc(n.trim())+' 효과 분석’ 할 일이 2주 뒤 마감으로 자동으로 생겨요.</span>':''};
     form.elements.namedItem('name').addEventListener('input',evHint);evHint();
+    wireTodo(form.querySelector('[data-todo]'),form.elements.namedItem('recordDone'),previousNext);
     form.elements.namedItem(x?'recordDone':'name').focus();
   }
   var editButtons=document.querySelectorAll('[data-edit-task]');
