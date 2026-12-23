@@ -222,6 +222,13 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .tf-name{flex:1 1 auto;max-width:560px;min-width:0}
 .rf .req-edit,.req-edit.rf .field{margin-top:6px}
 .req-only{margin-top:-4px}
+.team-task-row.is-editing td{background:#EAF2FD;border-top-color:#9DB8DD}
+.team-task-row.is-editing td:first-child{box-shadow:inset 4px 0 0 #0050B9}
+.team-task-row.is-editing .task-name-button{color:#0050B9}
+[data-edit-slot]:not([hidden]) td{background:#EAF2FD;border-top:0;padding:2px 12px 14px 16px;box-shadow:inset 4px 0 0 #0050B9}
+[data-edit-slot] .task-form{margin:0;border:1px solid #9DB8DD;box-shadow:0 2px 8px rgba(0,80,185,.08)}
+.tf .fl,.rf .fl{color:var(--ink)}
+.tf .field,.rf .field,.tf .todo,.rf .todo{border-color:#C3CDD9}
 .tf .editor-top,.rf .editor-top{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .tf .ev-hint span{margin-top:8px}
 /* 이슈: 업무마다 꼭 챙길 내용 */
@@ -1044,6 +1051,7 @@ function renderTeam(){
   function closeForms(){
     $('#taskAddForm').innerHTML='';
     document.querySelectorAll('[data-edit-slot]').forEach(function(r){r.hidden=true;r.firstElementChild.innerHTML=''});
+    document.querySelectorAll('.team-task-row.is-editing').forEach(function(r){r.classList.remove('is-editing')});
     editButtons.forEach(function(button){button.setAttribute('aria-expanded','false')});
   }
   $('#taskAdd').onclick=function(){var f=$('#taskAddForm'),was=!!f.innerHTML;closeForms();if(!was)showTaskForm(f,null,closeForms)};
@@ -1053,7 +1061,7 @@ function renderTeam(){
       var task=D.tasks.find(function(t){return String(t.no)===button.dataset.editTask});
       closeForms();
       if(wasOpen||!task)return;
-      slot.hidden=false;
+      slot.hidden=false;row.classList.add('is-editing');
       row.querySelectorAll('[data-edit-task]').forEach(function(control){control.setAttribute('aria-expanded','true')});
       showTaskForm(slot.firstElementChild,task,closeForms);
     };
