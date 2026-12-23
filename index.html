@@ -143,6 +143,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .info-top{display:grid;grid-template-columns:150px 180px 100px minmax(0,1fr);gap:12px;align-items:start}
 .info-top .owners{padding-top:8px}
 .info-mid textarea{min-height:64px}
+.task-name-input{max-width:560px}
 .agree-row{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px;align-items:start}
 .agree-row textarea{min-height:40px}
 .task-record-grid input[type=date]{max-width:200px}
@@ -931,7 +932,7 @@ function renderTeam(){
       '</details>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
-      '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
+      '<label class="lab">업무명</label><input class="field task-name-input" name="name" required value="'+esc(v.name)+'">'+
       '<div class="ev-hint" data-ev-hint></div>'+
       '<div class="task-edit-grid">'+recordFields+'<fieldset class="task-info-fields"><legend>업무 정보</legend>'+taskFields+'</fieldset></div></form>';
     var form=f.querySelector('form');form.querySelector('[data-cancel]').onclick=close;
