@@ -232,40 +232,24 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .late-box .h{font-weight:700;color:var(--bad);margin-bottom:4px}
 .late-box .its{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
 .late-box .its span{color:var(--bad);font-size:13px;margin-left:4px}
-/* 연간 달력 */
-.rm{overflow-x:auto;background:#fff;border:1px solid #E0E0E0;border-radius:10px}
-.rm-row{display:grid;grid-template-columns:var(--rm-name,270px) repeat(12,minmax(60px,1fr)) 96px;min-width:1050px}
-.rm-row>*{min-width:0}
-.rm-cell{grid-row:1;border-left:1px solid #EEF1F5;border-bottom:1px solid #EEF1F5;position:relative}
-.rm-cell.jan{border-left:2px solid #9DB8E0}
-.rm-cell .today{position:absolute;top:0;bottom:-1px;width:2px;background:#E2453C;z-index:1}
-.rm-grp{grid-row:1;grid-column:1;background:#F7F9FC;border-bottom:1px solid #EEF1F5;padding:10px 10px;font-size:12.5px;color:#16325C;line-height:1.3;position:sticky;left:0;z-index:3}
-.rm-grp b{display:block;font:700 15px Arial,sans-serif;color:#0050B9}
-.rm-grp b{font-size:14px}
-.rm-row:not(.rm-head) .rm-name{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start}
-.rm-name .pr{font:700 13px/22px Arial,sans-serif;color:#7D7D7D}
-.rm-name{grid-row:1;grid-column:1;padding:9px 12px;border-bottom:1px solid #EEF1F5;background:#fff;position:sticky;left:0;z-index:3}
-.rm-name .task-name-button{font-size:15px;color:#212121;text-decoration:none}
-.rm-name .task-name-button:hover{color:#0050B9;text-decoration:underline}
-.rm-name .meta{font-size:12.5px;margin-top:2px;color:#7D7D7D;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.rm-name .mk{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;cursor:help}
-.rm-name .gc{font:600 11.5px Arial,sans-serif;color:#7D7D7D;border:1px solid #DDE2E8;border-radius:4px;padding:0 4px;cursor:help}
-.rm-name .mk.i{background:#FFF4DC;color:#C26A00}.rm-name .mk.a{background:#E8F0FB;color:#0050B9}
-.rm-help{grid-row:1;grid-column:14;padding:9px 8px;border-left:1px solid #E0E0E0;border-bottom:1px solid #EEF1F5;background:#fff;font-size:13px;color:#16325C;font-weight:600;position:sticky;right:0;z-index:3}
-.rm-head{position:sticky;top:0;z-index:5;background:#fff}
-.rm-head>*{border-bottom:1.5px solid #212121!important;font-size:13px;font-weight:700;color:#7D7D7D;display:flex;align-items:flex-end;padding-bottom:6px!important;background:#fff}
-.rm-head .rm-cell{padding:6px 8px;flex-direction:column;align-items:flex-start;justify-content:flex-end}
-.rm-head .rm-cell .y{font:700 14px Arial,sans-serif;color:#0050B9}
-.rm-head .rm-cell .today{top:auto;bottom:-1px;height:6px}
-.rm-head .tdl{position:absolute;top:4px;white-space:nowrap;transform:translateX(-50%);background:#E2453C;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;z-index:2}
-.rm-bar{grid-row:1;align-self:center;margin:8px 6px;display:flex;flex-direction:column;gap:5px;z-index:2;min-width:0}
-.rm-bar .t{font-size:12.5px;font-weight:700;line-height:1.25;color:#4A4A4A;white-space:nowrap}
-.rm-bar .ln{height:6px;border-radius:999px;background:#4A4A4A;position:relative}
-.rm-bar.once .t{color:#0050B9}.rm-bar.once .ln{background:#0050B9}
-.rm-bar.wait .t{color:#7D7D7D}.rm-bar.wait .ln{background:#9AA4B2}
-.rm-bar.once .ln::after{content:"";position:absolute;right:-5px;top:50%;width:10px;height:10px;background:#F08300;border:2px solid #fff;box-shadow:0 0 0 1px #F08300;transform:translateY(-50%) rotate(45deg)}
-.rm-bar.some .ln{display:none}
-.rm-bar.some .t{color:#7D7D7D;font-weight:600}
+/* 연간 달력: 12개월 달력 칸 (달마다 그 달에 마감이거나 챙길 일) */
+.cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mon{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:120px;display:flex;flex-direction:column;gap:4px}
+.mon.now{border-color:#0050B9;box-shadow:inset 0 3px 0 #0050B9}
+.mon .mh{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
+.mon .mh b{font-size:17px}
+.mon .mh small{font:600 12.5px Arial,sans-serif;color:var(--ink-3)}
+.mon .mh .cnt{margin-left:auto;font-size:12.5px;color:var(--ink-3)}
+.mon .none{color:#B6BEC9;font-size:13.5px}
+.ci{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;align-items:baseline;font-size:14px;line-height:1.4}
+.ci .d{font:700 12.5px Arial,sans-serif;color:#0050B9;white-space:nowrap}
+.ci .d.cy{font-family:inherit;font-weight:700;font-size:11.5px;color:var(--teal)}
+.ci .d.wait{color:var(--ink-3)}
+.ci .task-name-button{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.ci .task-name-button:hover{color:#0050B9;text-decoration:underline}
+.ci .who{font-size:12.5px;color:var(--ink-3);margin-left:4px;white-space:nowrap}
+.every{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+.every b{font-size:13px;color:var(--teal)}
 .rm-undated{margin-top:12px}
 .rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
 .ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
@@ -310,7 +294,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', teamCat = '', yearGoal = '', yearOwner = '', completedOwner = '', homeComposer = null;
+var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', teamCat = '', yearCat = '', yearOwner = '', completedOwner = '', homeComposer = null;
 var ST = {'진행중':['--teal','--teal-soft'],'대기':['--idle','--idle-soft'],'보류':['--brown','--brown-soft'],'완료':['--ok','--ok-soft'],
           '확인 전':['--idle','--idle-soft'],'확인 중':['--warn','--warn-soft']};
 var TASK_ST = {'진행중':['--task-progress','--task-progress-bg'],'대기':['--task-wait','--task-wait-bg'],
@@ -675,8 +659,7 @@ function renderHome(){
       homeTaskButton(task)+'</div>'+issText(task)+
       progressPair(task)+'</div>'+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
-      '<div class="home-task-meta">'+(task.status==='대기'?'<span class="meta">대기 중</span>':'')+(task.cycle?'<span class="tag cycle">'+esc(task.cycle)+'</span>':'')+
-      (task.goal?'<span class="mini-tag" title="'+esc(goalLabel(task.goal))+'">'+esc(task.goal)+'</span>':'')+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
+      '<div class="home-task-meta">'+(task.status==='대기'?'<span class="meta">대기 중</span>':'')+(task.cycle?'<span class="tag cycle">'+esc(task.cycle)+'</span>':'')+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
       '<button class="btn small" type="button" data-inline-record="'+name+'">기록</button></div></div><div class="task-editor-slot" data-slot="'+name+'"></div>';
   }).join('')+'</div>':'<div class="empty">진행 중이거나 대기 중인 내 업무가 없어요.</div>';
   h+='</section>';
@@ -945,42 +928,12 @@ function wireDueInputs(){
     };
   });
 }
-// 줄 하나의 막대들: [{from,to,text,cls}] (from·to = 0~11 칸)
-function yearBars(task,months){
-  var c=cycleMonths(task.cycle);
-  if(c==='all')return [{from:0,to:11,text:task.cycle,cls:''}];
-  if(Array.isArray(c)){
-    var idx=months.map(function(x,i){return c.indexOf(x.m)>=0?i:-1}).filter(function(i){return i>=0}),bars=[];
-    idx.forEach(function(i){var last=bars[bars.length-1];if(last&&last.to===i-1)last.to=i;else bars.push({from:i,to:i,text:task.cycle,cls:''})});
-    return bars;
-  }
-  if(task.cycle)return [{from:0,to:11,text:task.cycle,cls:'some'}];
-  if(!isDate(task.due)||isLate(task))return [];
-  var key=task.due.slice(0,7);
-  var end=months.findIndex(function(x){return x.y+'-'+String(x.m).padStart(2,'0')===key});
-  var label=(task.status==='대기'?'대기 · ':'')+'마감 '+md(task.due);
-  return [{from:0,to:end<0?11:end,text:end<0?label+' ('+task.due.slice(0,4)+'년)':label,cls:'once'+(task.status==='대기'?' wait':'')}];
-}
-function todayPct(){var d=+D.today.slice(8,10),y=+D.today.slice(0,4),m=+D.today.slice(5,7);return Math.round((d-0.5)/new Date(Date.UTC(y,m,0)).getUTCDate()*100)}
-function yearCells(months){
-  return months.map(function(x,i){return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+2)+'">'+(i===0?'<span class="today" style="left:'+todayPct()+'%"></span>':'')+'</div>'}).join('');
-}
-function noteMarks(task){
-  var out='';
-  if(String(task.agree||'').trim())out+='<span class="mk a" title="'+esc((task.partner||'')+' 협의: '+task.agree)+'">협의</span>';
-  out+=issueIcon(task,true);
-  return out;
-}
-function yearLine(task,months){
-  var bars=yearBars(task,months),gl=task.goal?goalLabel(task.goal):'';
-  return '<div class="rm-row">'+
-    '<div class="rm-name"><span class="pr">'+esc(Number.isFinite(taskPriority(task))?taskPriority(task):'')+'</span><div>'+homeTaskButton(task)+
-    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+(task.goal?'<span class="gc" title="'+esc(gl)+'">'+esc(task.goal)+'</span>':'')+noteMarks(task)+'</div></div></div>'+
-    yearCells(months)+bars.map(function(b){
-      var once=/once/.test(b.cls);
-      return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+2)+' / '+(b.to+3)+'"><span class="t">'+
-        (once?'<span class="due-pick" title="눌러서 마감일 바꾸기">'+esc(b.text)+dueInput(task,true)+'</span>':esc(b.text))+'</span><span class="ln"></span></div>';
-    }).join('')+'<div class="rm-help">'+esc(task.partner)+'</div></div>';
+// 달력 한 줄: 날짜(또는 주기) · 업무명 ✓ · 담당
+function calItem(task,label,cls){
+  var t=String(task.issue||'').trim();
+  return '<div class="ci"><span class="d'+(cls?' '+cls:'')+'">'+label+'</span><span>'+homeTaskButton(task)+
+    (t?'<span class="ck" title="'+esc(t)+'" style="margin-left:4px">✓</span>':'')+
+    '<span class="who">'+esc(task.owner||'담당 미정')+(task.status==='대기'?' · 대기':'')+'</span></span></div>';
 }
 // 요약 띠: 진행 중 · 이번 달 · 마감 지남 + 이번 주 기록
 function summaryBand(tasks){
@@ -998,36 +951,43 @@ function summaryBand(tasks){
     (week.length?week.slice(0,2).map(function(r){return '<span class="ln1">'+esc(md(r.date)+' '+r.task+' · '+r.done)+'</span>'}).join(''):'<span>이번 주 기록이 아직 없어요</span>')+'</div></div>';
 }
 function renderYear(){
-  var months=yearMonths();
-  var base=D.tasks.filter(function(x){return ownerMatch(x,yearOwner)});
-  var open=base.filter(function(x){return x.status!=='완료'&&matchGoal(x,yearGoal)}).sort(function(a,b){return taskPriority(a)-taskPriority(b)});
+  var months=yearMonths(),thisKey=D.today.slice(0,7);
+  var base=D.tasks.filter(function(x){return ownerMatch(x,yearOwner)&&(!yearCat||x.cat===yearCat)});
+  var open=base.filter(function(x){return x.status!=='완료'}).sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var late=open.filter(isLate);
-  var dated=open.filter(function(x){return !isLate(x)&&(x.cycle||isDate(x.due))}),undated=open.filter(function(x){return !x.cycle&&!isDate(x.due)});
+  var every=open.filter(function(x){return cycleMonths(x.cycle)==='all'});
+  var sometimes=open.filter(function(x){return x.cycle&&cycleMonths(x.cycle)===null});
+  var undated=open.filter(function(x){return !x.cycle&&!isDate(x.due)});
   var h=summaryBand(base);
-  // 과제는 참고 정보: 작은 선택 칸으로만 거른다
-  h+='<div class="tools">'+goalFilter('yGoal',yearGoal)+
-    '<select class="field" id="yOwner" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+
-    '<option value="-"'+(yearOwner==='-'?' selected':'')+'>담당 미정</option></select></div>';
+  h+='<div class="tools">'+ownerSelect()+(D.cats.length?'<select class="field" id="yCat" style="width:auto"><option value="">분류 전체</option>'+
+    D.cats.map(function(c){return '<option'+(c===yearCat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>':'')+'</div>';
   if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 '+late.length+'건 · 새 마감일을 고르거나 완료를 누르면 바로 저장돼요</div><div class="its">'+
     late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'<button class="btn small done-btn" type="button" data-done-id="'+esc(x.no)+'">완료</button></div>'}).join('')+'</div></div>';
-  var pct=todayPct();
-  h+='<div class="rm"><div class="rm-row rm-head"><div class="rm-name">우선순위 · 업무</div>'+months.map(function(x,i){
-      return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+2)+'">'+(i===0?'<span class="tdl" style="left:'+pct+'%">오늘</span><span class="today" style="left:'+pct+'%"></span>':'')+
-        ((i===0||x.m===1)?'<span class="y">'+x.y+'</span>':'')+x.m+'월</div>'}).join('')+
-    '<div class="rm-help">협업</div></div>';
-  // 우선순위 순서 (업무리스트와 같은 순서)
-  h+=dated.length?dated.map(function(x){return yearLine(x,months)}).join(''):'<div class="empty" style="border:0">이 조건에 맞는 업무가 없어요.</div>';
-  h+='</div>';
-  h+='<details class="home-history rm-undated"><summary>시기 미정 ('+undated.length+'건) · 마감일이나 주기를 넣으면 달력에 놓여요</summary><div style="padding:4px 0 8px">'+
-    (undated.length?undated.map(function(x){
-      return '<div class="year-item">'+homeTaskButton(x)+(x.goal?'<span class="tag" title="'+esc(goalLabel(x.goal))+'">'+esc(x.goal)+'</span>':'')+
-        '<span class="meta">'+esc([x.owner||'담당 미정',x.status!=='진행중'?x.status:'',x.partner?'협의 '+x.partner:''].filter(Boolean).join(' · '))+'</span>'+
+  if(every.length)h+='<div class="every"><b>매주·매월</b>'+every.map(function(x){return '<span>'+homeTaskButton(x)+'<span class="who" style="font-size:12.5px;color:var(--ink-3)"> '+esc(x.cycle)+'</span></span>'}).join('')+'</div>';
+  // 12개월 칸: 이번 달부터
+  h+='<div class="cal">'+months.map(function(x,i){
+    var key=x.y+'-'+String(x.m).padStart(2,'0');
+    var due=open.filter(function(t){return !t.cycle&&isDate(t.due)&&t.due.slice(0,7)===key&&!isLate(t)}).sort(function(a,b){return a.due.localeCompare(b.due)});
+    var rout=open.filter(function(t){var c=cycleMonths(t.cycle);return Array.isArray(c)&&c.indexOf(x.m)>=0});
+    var items=rout.map(function(t){return calItem(t,'주기','cy')}).concat(due.map(function(t){
+      return calItem(t,'<span class="due-pick" title="눌러서 마감일 바꾸기">'+md(t.due)+dueInput(t,true)+'</span>',t.status==='대기'?'wait':'')}));
+    return '<div class="mon'+(key===thisKey?' now':'')+'"><div class="mh"><b>'+x.m+'월</b>'+((i===0||x.m===1)?'<small>'+x.y+'</small>':'')+
+      (items.length?'<span class="cnt">'+items.length+'건</span>':'')+'</div>'+(items.length?items.join(''):'<span class="none">없음</span>')+'</div>';
+  }).join('')+'</div>';
+  var rest=sometimes.concat(undated);
+  h+='<details class="home-history rm-undated"><summary>달이 정해지지 않은 일 ('+rest.length+'건) · 마감일이나 주기를 넣으면 달력에 놓여요</summary><div style="padding:4px 0 8px">'+
+    (rest.length?rest.map(function(x){
+      return '<div class="year-item">'+homeTaskButton(x)+'<span class="meta">'+esc([x.owner||'담당 미정',x.cycle||'',x.status!=='진행중'?x.status:''].filter(Boolean).join(' · '))+'</span>'+
         (x.cycle?'':'<span class="meta">마감일</span>'+dueInput(x))+'</div>'}).join('')
     :'<span class="meta">없음</span>')+'</div></details>';
   $('#main').innerHTML=h;
-  if($('#yGoal'))$('#yGoal').onchange=function(){yearGoal=this.value;renderYear()};
+  if($('#yCat'))$('#yCat').onchange=function(){yearCat=this.value;renderYear()};
   $('#yOwner').onchange=function(){yearOwner=this.value;renderYear()};
   wireOpenTask();wireDueInputs();wireStatus();
+}
+function ownerSelect(){
+  return '<select class="field" id="yOwner" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+
+    '<option value="-"'+(yearOwner==='-'?' selected':'')+'>담당 미정</option></select>';
 }
 
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
