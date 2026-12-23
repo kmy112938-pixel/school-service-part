@@ -215,9 +215,9 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .sum .wk .ln1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 과제 타일 */
 .tiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tiles button{border:1px solid #D6E4F7;background:#F4F8FE;border-radius:8px;padding:6px 10px;font-size:13.5px;color:#16325C;text-align:left}
+.tiles button{border:1px solid #DDE2E8;background:#fff;border-radius:999px;padding:3px 10px;font-size:13px;color:#4A4A4A}
 .tiles button b{font-family:Arial,sans-serif;color:#0050B9;margin-right:4px}
-.tiles button small{display:block;font-size:12px;color:#7D7D7D}
+.tiles button small{font-size:12px;color:#7D7D7D;margin-left:3px}
 .tiles button.on{background:#0050B9;border-color:#0050B9;color:#fff}.tiles button.on b,.tiles button.on small{color:#fff}
 /* 마감 지난 일 */
 .late-box{border:1px solid #F3C7C0;background:#FFF7F5;border-radius:10px;padding:10px 14px;margin-bottom:12px}
@@ -226,7 +226,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .late-box .its span{color:var(--bad);font-size:13px;margin-left:4px}
 /* 연간 달력 */
 .rm{overflow-x:auto;background:#fff;border:1px solid #E0E0E0;border-radius:10px}
-.rm-row{display:grid;grid-template-columns:132px var(--rm-name,250px) repeat(12,minmax(60px,1fr)) 96px;min-width:1160px}
+.rm-row{display:grid;grid-template-columns:var(--rm-name,270px) repeat(12,minmax(60px,1fr)) 96px;min-width:1050px}
 .rm-row>*{min-width:0}
 .rm-cell{grid-row:1;border-left:1px solid #EEF1F5;border-bottom:1px solid #EEF1F5;position:relative}
 .rm-cell.jan{border-left:2px solid #9DB8E0}
@@ -236,13 +236,14 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .rm-grp b{font-size:14px}
 .rm-row:not(.rm-head) .rm-name{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start}
 .rm-name .pr{font:700 13px/22px Arial,sans-serif;color:#7D7D7D}
-.rm-name{grid-row:1;grid-column:2;padding:9px 12px;border-bottom:1px solid #EEF1F5;background:#fff;position:sticky;left:132px;z-index:3}
+.rm-name{grid-row:1;grid-column:1;padding:9px 12px;border-bottom:1px solid #EEF1F5;background:#fff;position:sticky;left:0;z-index:3}
 .rm-name .task-name-button{font-size:15px;color:#212121;text-decoration:none}
 .rm-name .task-name-button:hover{color:#0050B9;text-decoration:underline}
 .rm-name .meta{font-size:12.5px;margin-top:2px;color:#7D7D7D;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rm-name .mk{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;cursor:help}
+.rm-name .gc{font:600 11.5px Arial,sans-serif;color:#7D7D7D;border:1px solid #DDE2E8;border-radius:4px;padding:0 4px;cursor:help}
 .rm-name .mk.i{background:#FFF4DC;color:#C26A00}.rm-name .mk.a{background:#E8F0FB;color:#0050B9}
-.rm-help{grid-row:1;grid-column:15;padding:9px 8px;border-left:1px solid #E0E0E0;border-bottom:1px solid #EEF1F5;background:#fff;font-size:13px;color:#16325C;font-weight:600;position:sticky;right:0;z-index:3}
+.rm-help{grid-row:1;grid-column:14;padding:9px 8px;border-left:1px solid #E0E0E0;border-bottom:1px solid #EEF1F5;background:#fff;font-size:13px;color:#16325C;font-weight:600;position:sticky;right:0;z-index:3}
 .rm-head{position:sticky;top:0;z-index:5;background:#fff}
 .rm-head>*{border-bottom:1.5px solid #212121!important;font-size:13px;font-weight:700;color:#7D7D7D;display:flex;align-items:flex-end;padding-bottom:6px!important;background:#fff}
 .rm-head .rm-cell{padding:6px 8px;flex-direction:column;align-items:flex-start;justify-content:flex-end}
@@ -896,7 +897,7 @@ function yearBars(task,months){
 }
 function todayPct(){var d=+D.today.slice(8,10),y=+D.today.slice(0,4),m=+D.today.slice(5,7);return Math.round((d-0.5)/new Date(Date.UTC(y,m,0)).getUTCDate()*100)}
 function yearCells(months){
-  return months.map(function(x,i){return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+3)+'">'+(i===0?'<span class="today" style="left:'+todayPct()+'%"></span>':'')+'</div>'}).join('');
+  return months.map(function(x,i){return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+2)+'">'+(i===0?'<span class="today" style="left:'+todayPct()+'%"></span>':'')+'</div>'}).join('');
 }
 function noteMarks(task){
   var out='';
@@ -907,12 +908,11 @@ function noteMarks(task){
 function yearLine(task,months){
   var bars=yearBars(task,months),gl=task.goal?goalLabel(task.goal):'';
   return '<div class="rm-row">'+
-    '<div class="rm-grp">'+(task.goal?'<b>'+esc(task.goal)+'</b>'+esc(gl.slice(task.goal.length).trim()):'')+'</div>'+
     '<div class="rm-name"><span class="pr">'+esc(Number.isFinite(taskPriority(task))?taskPriority(task):'')+'</span><div>'+homeTaskButton(task)+
-    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+noteMarks(task)+'</div></div></div>'+
+    '<div class="meta"><span>'+esc([task.owner||'담당 미정',task.status!=='진행중'?task.status:''].filter(Boolean).join(' · '))+'</span>'+(task.goal?'<span class="gc" title="'+esc(gl)+'">'+esc(task.goal)+'</span>':'')+noteMarks(task)+'</div></div></div>'+
     yearCells(months)+bars.map(function(b){
       var once=/once/.test(b.cls);
-      return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+3)+' / '+(b.to+4)+'"><span class="t">'+
+      return '<div class="rm-bar '+b.cls+'" style="grid-column:'+(b.from+2)+' / '+(b.to+3)+'"><span class="t">'+
         (once?'<span class="due-pick" title="눌러서 마감일 바꾸기">'+esc(b.text)+dueInput(task,true)+'</span>':esc(b.text))+'</span><span class="ln"></span></div>';
     }).join('')+'<div class="rm-help">'+esc(task.partner)+'</div></div>';
 }
@@ -938,16 +938,14 @@ function renderYear(){
   var late=open.filter(isLate);
   var dated=open.filter(function(x){return !isLate(x)&&(x.cycle||isDate(x.due))}),undated=open.filter(function(x){return !x.cycle&&!isDate(x.due)});
   var h=summaryBand(base);
-  // 과제 타일: 업무가 있는 과제만, 누르면 그 과제만
-  var tiles=(D.goals||[]).map(function(g){var c=g.split(/\s+/)[0];return {c:c,g:g,n:base.filter(function(x){return x.status!=='완료'&&x.goal===c}).length}}).filter(function(x){return x.n});
-  h+='<div class="tools">'+(tiles.length?'<div class="tiles" style="margin:0">'+tiles.map(function(x){
-      return '<button type="button" data-goal="'+esc(x.c)+'" class="'+(yearGoal===x.c?'on':'')+'"><b>'+esc(x.c)+'</b>'+esc(x.g.slice(x.c.length).trim())+'<small>업무 '+x.n+'건</small></button>'}).join('')+'</div>':'')+
-    '<select class="field" id="yOwner" style="width:auto;margin-left:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></div>';
+  // 과제는 참고 정보: 작은 선택 칸으로만 거른다
+  h+='<div class="tools">'+goalFilter('yGoal',yearGoal)+
+    '<select class="field" id="yOwner" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></div>';
   if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 '+late.length+'건 · 날짜를 눌러 새 마감일을 고르면 바로 저장돼요</div><div class="its">'+
     late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'</div>'}).join('')+'</div></div>';
   var pct=todayPct();
-  h+='<div class="rm"><div class="rm-row rm-head"><div class="rm-grp">과제</div><div class="rm-name">우선순위 · 업무</div>'+months.map(function(x,i){
-      return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+3)+'">'+(i===0?'<span class="tdl" style="left:'+pct+'%">오늘</span><span class="today" style="left:'+pct+'%"></span>':'')+
+  h+='<div class="rm"><div class="rm-row rm-head"><div class="rm-name">우선순위 · 업무</div>'+months.map(function(x,i){
+      return '<div class="rm-cell'+(x.m===1&&i>0?' jan':'')+'" style="grid-column:'+(i+2)+'">'+(i===0?'<span class="tdl" style="left:'+pct+'%">오늘</span><span class="today" style="left:'+pct+'%"></span>':'')+
         ((i===0||x.m===1)?'<span class="y">'+x.y+'</span>':'')+x.m+'월</div>'}).join('')+
     '<div class="rm-help">협업</div></div>';
   // 우선순위 순서 (업무리스트와 같은 순서)
@@ -960,7 +958,7 @@ function renderYear(){
         (x.cycle?'':'<span class="meta">마감일</span>'+dueInput(x))+'</div>'}).join('')
     :'<span class="meta">없음</span>')+'</div></details>';
   $('#main').innerHTML=h;
-  $('#main').querySelectorAll('[data-goal]').forEach(function(b){b.onclick=function(){yearGoal=yearGoal===b.dataset.goal?'':b.dataset.goal;renderYear()}});
+  if($('#yGoal'))$('#yGoal').onchange=function(){yearGoal=this.value;renderYear()};
   $('#yOwner').onchange=function(){yearOwner=this.value;renderYear()};
   wireOpenTask();wireDueInputs();
 }
