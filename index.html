@@ -120,7 +120,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-form .editor-top{flex-wrap:wrap}
 .task-edit-actions{margin:0 0 0 auto}
 .task-edit-actions .btn{min-width:78px;min-height:44px;padding:9px 16px;font-size:17px}
-.task-edit-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:14px}
+.task-edit-grid{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .task-edit-grid fieldset{margin:0;padding:0 12px 12px;min-width:0;border:1px solid var(--line);border-radius:8px}
 /* 영역 구분: 진행(연한 파랑) / 업무 정보(연한 회색) */
 .task-edit-grid .task-record-fields{background:#F3F7FD;border-color:#CFDDF2}
@@ -139,6 +139,13 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-record-grid>div>label.lab{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--ink-3)}
 .task-record-grid>.rec-next>label.lab{color:#0050B9}
 .row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr);gap:10px}
+.row3.wide{grid-template-columns:repeat(3,minmax(0,1fr))}
+.info-top{display:grid;grid-template-columns:150px 180px 100px minmax(0,1fr);gap:12px;align-items:start}
+.info-top .owners{padding-top:8px}
+.info-mid textarea{min-height:64px}
+.agree-row{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px;align-items:start}
+.agree-row textarea{min-height:40px}
+.task-record-grid input[type=date]{max-width:200px}
 .task-record-grid textarea[name=agree]{min-height:52px}
 .task-record-grid>div>[data-f=hint]{grid-column:2}
 @container(max-width:720px){.task-edit-grid,.task-record-grid{grid-template-columns:minmax(0,1fr)}}
@@ -905,22 +912,22 @@ function renderTeam(){
       '<div class="rec-next"><label class="lab">할 일</label>'+todoBox()+'</div>'+
       '<div><label class="lab" for="task-record-done">한 일</label>'+
       '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div>'+
-      '<div class="rec-agree"><label class="lab">협의</label><div><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="협의 부서 (예: 편집2국)">'+
-      '<textarea class="field" name="agree" placeholder="협의한 내용·정한 것" style="margin-top:6px">'+esc(v.agree||'')+'</textarea></div></div>'+
+      '<div class="rec-agree"><label class="lab">협의</label><div class="agree-row"><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="협의 부서 (예: 편집2국)">'+
+      '<textarea class="field" name="agree" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea></div></div>'+
       '</div></fieldset>';
     // 오른쪽 '업무 정보': 자주 바꾸는 것부터 (상태·마감·우선순위 → 담당자 → 막힌 점), 나머지는 더 보기
-    var taskFields='<div class="row3"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
+    var taskFields='<div class="info-top"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
       '<div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div>'+
-      '<div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div></div>'+
-      '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
-      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
-      '<label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea>'+
+      '<div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div>'+
+      '<div><label class="lab">담당자</label><div class="stack-mobile owners">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div></div></div>'+
+      '<div class="row2 info-mid"><div><label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea></div>'+
+      '<div><label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea></div></div>'+
       '<details class="more-fields"'+([v.cat,v.cycle,v.goal].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제</summary>'+
-      '<div class="row2"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
-      '<div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="비우면 한 번 하는 일 (예: 매년 11월)"></div></div>'+
-      '<div class="row2"><div><label class="lab">과제 번호</label><select class="field" name="goal"><option value="">없음</option>'+
+      '<div class="row3 wide"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
+      '<div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="비우면 한 번 하는 일 (예: 매년 11월)"></div>'+
+      '<div><label class="lab">과제 번호</label><select class="field" name="goal"><option value="">없음</option>'+
       goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===v.goal?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
-      (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select></div><div></div></div>'+
+      (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select></div></div>'+
       '</details>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
