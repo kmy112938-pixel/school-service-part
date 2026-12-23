@@ -240,6 +240,10 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .tf .todo,.rf .todo{min-height:76px;padding:4px 10px}
 .tf .owners{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:38px;font-size:14.5px}
 .tf .owners label,.rf .owners label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.links .lk{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr) 24px;gap:6px;align-items:center;margin-bottom:6px}
+.links .lk-x{border:0;background:none;color:var(--ink-3);font-size:16px;line-height:1;padding:0}
+.links .lk-x:hover{color:var(--bad)}
+.links .lk-add{padding:2px 0}
 .fbox{border:1px solid;border-radius:10px;padding:14px 16px 16px;margin-top:14px}
 .fbox>h4{margin:0 0 12px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}
 .fbox>h4::before{content:"";width:4px;height:14px;border-radius:2px;background:currentColor}
@@ -366,6 +370,40 @@ function siteName(url){
   if(/github\.io$/.test(h))return '웹 페이지';
   if(/claude\.ai$/.test(h))return 'Claude';
   return h;
+}
+// 링크 값 ↔ 줄 목록: [{name,url}] (이름만 있고 주소가 없는 줄은 메모로 그대로 둔다)
+function linkRows(value){
+  var rows=[],pending='';
+  String(value||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean).forEach(function(line){
+    var urls=line.match(/https?:\/\/[^\s<>"']+/gi)||[];
+    if(!urls.length){if(pending)rows.push({name:pending,url:''});pending=line;return}
+    urls.forEach(function(u,i){rows.push({name:i===0?(pending||line.replace(u,'').trim()):'',url:u})});
+    pending='';
+  });
+  if(pending)rows.push({name:pending,url:''});
+  return rows;
+}
+function linkText(rows){return rows.filter(function(r){return r.name||r.url}).map(function(r){return (r.name&&r.url)?r.name+' '+r.url:(r.url||r.name)}).join('\n')}
+function linksBox(value){
+  var rows=linkRows(value);if(!rows.length)rows=[{name:'',url:''}];
+  return '<div class="links" data-links><input type="hidden" name="link" value="'+esc(linkText(rows))+'"><div class="lk-rows">'+
+    rows.map(linkRowHTML).join('')+'</div><button type="button" class="btn ghost small lk-add" data-link-add>+ 링크 추가</button></div>';
+}
+function linkRowHTML(r){
+  return '<div class="lk"><input class="field lk-n" placeholder="이름 (선택)" value="'+esc(r.name||'')+'"><input class="field lk-u" placeholder="https://" value="'+esc(r.url||'')+'">'+
+    '<button type="button" class="lk-x" data-link-del aria-label="링크 지우기">×</button></div>';
+}
+function wireLinks(box){
+  if(!box)return;
+  var hidden=box.querySelector('input[name=link]'),list=box.querySelector('.lk-rows');
+  var sync=function(){hidden.value=linkText(Array.from(list.querySelectorAll('.lk')).map(function(el){return {name:el.querySelector('.lk-n').value.trim(),url:el.querySelector('.lk-u').value.trim()}}))};
+  box.addEventListener('input',sync);
+  box.addEventListener('click',function(e){
+    if(e.target.closest('[data-link-add]')){list.insertAdjacentHTML('beforeend',linkRowHTML({}));list.lastElementChild.querySelector('.lk-u').focus();return}
+    var d=e.target.closest('[data-link-del]');if(!d)return;
+    var row=d.closest('.lk');if(list.children.length>1)row.remove();else{row.querySelectorAll('input').forEach(function(i){i.value=''})}
+    sync();
+  });
 }
 function taskLinks(value){
   var raw=String(value||'').trim();if(!raw)return '';
@@ -941,7 +979,7 @@ function renderTeam(){
       F(9,'협의 내용','<textarea class="field one" name="agree" rows="1" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>')+
       '</div></section>';
     var info='<section class="fbox info"><h4>업무 정보</h4><div class="fg">'+
-      F(6,'관련 링크','<textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea>')+
+      F(6,'관련 링크',linksBox(v.link))+
       F(6,'막힌 점·주의','<textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>')+
       F(3,'상태','<select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
       F(3,'마감일','<input class="field" type="date" name="due" value="'+esc(v.due)+'">')+
@@ -981,6 +1019,7 @@ function renderTeam(){
       '<span>이벤트 업무예요. 상태를 <b>완료</b>로 바꾸면 ‘'+esc(n.trim())+' 효과 분석’ 할 일이 2주 뒤 마감으로 자동으로 생겨요.</span>':''};
     form.elements.namedItem('name').addEventListener('input',evHint);evHint();
     wireTodo(form.querySelector('[data-todo]'),form.elements.namedItem('recordDone'),previousNext);
+    wireLinks(form.querySelector('[data-links]'));
     form.elements.namedItem(x?'recordDone':'name').focus();
   }
   var editButtons=document.querySelectorAll('[data-edit-task]');
