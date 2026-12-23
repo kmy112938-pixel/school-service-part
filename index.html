@@ -125,8 +125,13 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-edit-grid legend{font-weight:700}
 .task-edit-grid .row2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .task-edit-grid .field{min-width:0}
-.task-record-grid textarea{min-height:112px}
-.task-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}
+.task-record-grid textarea{min-height:64px}
+/* 한 일 위, 할 일 아래 (업무리스트의 '진행' 칸과 같은 모양): 왼쪽 작은 이름표 + 오른쪽 내용 */
+.task-record-grid{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.task-record-grid>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start}
+.task-record-grid>div>label.lab{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--ink-3)}
+.task-record-grid>.rec-next>label.lab{color:#0050B9}
+.task-record-grid>div>[data-f=hint]{grid-column:2}
 @container(max-width:720px){.task-edit-grid,.task-record-grid{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:440px){.task-edit-grid .row2{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:980px){
@@ -583,7 +588,7 @@ function taskOptions(selected){
 /* ---------- 할 일 체크리스트 (진행 기록용) ----------
    지난번 할 일이 체크 항목으로 들어가고, 체크하면 그 내용이 '한 일'로 옮겨진다. Enter로 새 할 일 추가. */
 function splitTodo(text){return String(text||'').split(/\r?\n| · /).map(function(x){return x.replace(/^[-•·]\s*/,'').trim()}).filter(Boolean)}
-var DONE_HINT='할 일을 체크하면 여기로 옮겨져요. 덧붙일 말만 적어도 돼요.';
+var DONE_HINT='위 할 일을 체크하면 여기로 내려와요. 덧붙일 말만 적어도 돼요.';
 function todoBox(prev){
   return '<div class="todo" data-todo>'+'<div class="todo-items"></div>'+
     '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가 (Enter)" aria-label="할 일 추가"></div>';
@@ -619,9 +624,9 @@ function editorHTML(mode,task,embedded){
     (embedded?'<button class="btn small" type="button" data-editor-close>닫기</button>':'')+'</div>'+
     '<div class="row2"><div><label class="lab">날짜</label><input class="field" type="date" data-f="date" value="'+esc(D.today)+'"></div>'+
     '<div><label class="lab">업무</label><select class="field" data-f="task">'+taskOptions(task)+'</select></div></div>'+
-    (requestOnly?'<div data-f="hint"></div>':'<div class="task-record-grid"><div><label class="lab" for="home-record-done">한 일</label>'+
-    '<textarea class="field" data-f="done" id="home-record-done" placeholder="'+DONE_HINT+'"></textarea></div>'+
-    '<div><label class="lab">할 일</label>'+todoBox()+'<div data-f="hint"></div></div></div>')+
+    (requestOnly?'<div data-f="hint"></div>':'<div class="task-record-grid"><div class="rec-next"><label class="lab">할 일</label>'+todoBox()+'<div data-f="hint"></div></div>'+
+    '<div><label class="lab" for="home-record-done">한 일</label>'+
+    '<textarea class="field" data-f="done" id="home-record-done" placeholder="'+DONE_HINT+'"></textarea></div></div>')+
     (requestOnly?'<div data-f="req-fields">':('<div style="margin-top:10px"><button class="btn ghost small" type="button" data-f="req-toggle">+ 확인 요청도 보내기</button></div><div data-f="req-fields" hidden>'))+
     '<label class="lab">받는 사람</label><select class="field" data-f="to"><option value="">받는 사람 선택</option>'+
     D.names.filter(function(n){return n!==me}).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select>'+
@@ -886,9 +891,9 @@ function renderTeam(){
     var previousNext=x?latestNext(x.name):'';
     var recordFields='<fieldset class="task-record-fields"><legend>진행 기록'+(x?'':' (선택)')+'</legend>'+
       '<label class="lab" for="task-record-date">기록 날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">'+
-      '<div class="task-record-grid"><div><label class="lab" for="task-record-done">한 일</label>'+
-      '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div>'+
-      '<div><label class="lab">할 일</label>'+todoBox()+'</div></div></fieldset>';
+      '<div class="task-record-grid"><div class="rec-next"><label class="lab">할 일</label>'+todoBox()+'</div>'+
+      '<div><label class="lab" for="task-record-done">한 일</label>'+
+      '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div></div></fieldset>';
     var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div></div>'+
       '<div class="row2"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div><div></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
