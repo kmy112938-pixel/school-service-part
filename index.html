@@ -898,14 +898,15 @@ function renderTeam(){
     var v=x||{name:'',priority:nextRank,owner:'',status:'진행중',due:'',cat:'',issue:'',link:'',cycle:'',goal:'',partner:'',agree:''};
     var goals=D.goals||[];
     var previousNext=x?latestNext(x.name):'';
-    // 왼쪽 '진행': 할 일 → 한 일 → 협의 → 기록 날짜 (목록의 '진행' 칸과 같은 내용)
+    // 왼쪽 '진행': 날짜 → 할 일 → 한 일 → 협의 (목록의 '진행' 칸과 같은 내용)
     var recordFields='<fieldset class="task-record-fields"><legend>진행</legend>'+
-      '<div class="task-record-grid" style="margin-top:4px"><div class="rec-next"><label class="lab">할 일</label>'+todoBox()+'</div>'+
+      '<div class="task-record-grid" style="margin-top:4px">'+
+      '<div><label class="lab" for="task-record-date">날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'" style="width:auto"></div>'+
+      '<div class="rec-next"><label class="lab">할 일</label>'+todoBox()+'</div>'+
       '<div><label class="lab" for="task-record-done">한 일</label>'+
       '<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea></div>'+
       '<div class="rec-agree"><label class="lab">협의</label><div><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="협의 부서 (예: 편집2국)">'+
       '<textarea class="field" name="agree" placeholder="협의한 내용·정한 것" style="margin-top:6px">'+esc(v.agree||'')+'</textarea></div></div>'+
-      '<div><label class="lab" for="task-record-date">날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'" style="width:auto"></div>'+
       '</div></fieldset>';
     // 오른쪽 '업무 정보': 자주 바꾸는 것부터 (상태·마감·우선순위 → 담당자 → 막힌 점), 나머지는 더 보기
     var taskFields='<div class="row3"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
