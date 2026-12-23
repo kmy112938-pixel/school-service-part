@@ -1000,7 +1000,7 @@ function renderTeam(){
       F(3,'마감일','<input class="field" type="date" name="due" value="'+esc(v.due)+'">')+
       F(2,'우선순위','<input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'">')+
       F(4,'담당자','<div class="owners">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>')+
-      '</div><details class="more-fields"'+([v.cat,v.cycle,v.goal].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제</summary><div class="fg">'+
+      '</div><details class="more-fields"><summary>더 보기 · 분류·주기·과제</summary><div class="fg">'+
       F(4,'분류','<select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>')+
       F(4,'주기','<input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="예: 매년 11월">')+
       F(4,'과제 번호','<select class="field" name="goal"><option value="">없음</option>'+
