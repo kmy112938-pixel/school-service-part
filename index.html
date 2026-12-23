@@ -916,12 +916,12 @@ function renderTeam(){
       '<textarea class="field" name="agree" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea></div></div>'+
       '</div></fieldset>';
     // 오른쪽 '업무 정보': 자주 바꾸는 것부터 (상태·마감·우선순위 → 담당자 → 막힌 점), 나머지는 더 보기
-    var taskFields='<div class="info-top"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
+    var taskFields='<div class="row2 info-mid"><div><label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea></div>'+
+      '<div><label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea></div></div>'+
+      '<div class="info-top" style="margin-top:4px"><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
       '<div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div>'+
       '<div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div>'+
       '<div><label class="lab">담당자</label><div class="stack-mobile owners">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div></div></div>'+
-      '<div class="row2 info-mid"><div><label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea></div>'+
-      '<div><label class="lab">관련 링크</label><textarea class="field" name="link" placeholder="한 줄에 하나씩 (앞줄에 설명을 적으면 그 이름으로 보여요)">'+esc(v.link)+'</textarea></div></div>'+
       '<details class="more-fields"'+([v.cat,v.cycle,v.goal].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제</summary>'+
       '<div class="row3 wide"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
       '<div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="비우면 한 번 하는 일 (예: 매년 11월)"></div>'+
