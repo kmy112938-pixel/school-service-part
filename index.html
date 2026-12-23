@@ -199,8 +199,13 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;font-size:13.5px;color:var(--ink-3)}
 .tag{display:inline-block;border-radius:4px;padding:0 6px;background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap}
 .tag.cycle{background:var(--teal-soft);color:var(--teal)}
+.assign-note{margin:-4px 0 14px;padding:8px 12px;border-radius:8px;background:#FFF7E6;border:1px solid #F5D9A8;font-size:14.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.more-fields{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.more-fields summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink-2);padding:4px 0}
 /* 막힌 점·주의: 업무명 옆 작은 체크 아이콘(마우스를 올리면 내용) */
-.ic-issue{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#FFF4DC;border:1.5px solid #F08300;color:#C26A00;font-size:11px;font-weight:700;vertical-align:2px;cursor:help}
+.iss{margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--ink-2);font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
+.ck{color:#E07B00;font-weight:700;margin-right:5px}
+.rm-name .ck{margin:0 0 0 2px;cursor:help}
 /* 이슈: 업무마다 꼭 챙길 내용 */
 .issue{margin-top:5px;font-size:13.5px;line-height:1.45;color:#7A4A00;background:#FFF4DC;border-left:3px solid #F08300;border-radius:4px;padding:3px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .issue b{margin-right:6px;color:#C26A00}
@@ -334,6 +339,8 @@ function monday(s){var w=new Date(d2n(s)).getUTCDay();return addDays(s,-((w+6)%7
 function md(s){if(!s)return '';var p=s.split('-');return (+p[1])+'/'+(+p[2])}
 function isDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;var p=s.split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));return d.toISOString().slice(0,10)===s}
 
+// 담당자 필터: '' 전체, '-' 담당 미정, 이름
+function ownerMatch(t,v){return !v||(v==='-'?!ownersOf(t).length:ownersOf(t).includes(v))}
 function ownersOf(t){return String(t.owner||'').split(/[,·\/]/).map(function(x){return x.trim()}).filter(Boolean)}
 function taskOf(name){for(var i=0;i<D.tasks.length;i++)if(D.tasks[i].name===name)return D.tasks[i];return null}
 function fromOf(r){if(r.from)return r.from;var t=taskOf(r.task);return t?ownersOf(t)[0]||'':''}
@@ -379,12 +386,18 @@ function taskTags(task){
   if(task.partner&&!String(task.agree||'').trim())tags.push('<span>협의 · '+esc(task.partner)+'</span>'); // 협의 내용이 있으면 그 줄에 부서명이 나온다
   return tags.length?'<div class="task-tags">'+tags.join('')+'</div>':'';
 }
-function issueIcon(task){var t=String(task.issue||'').trim();return t?'<span class="ic-issue" title="'+esc('막힌 점·주의: '+t)+'" aria-label="'+esc('막힌 점·주의: '+t)+'">✓</span>':''}
+// 막힌 점·주의: 내용 앞에 색 있는 ✓ 한 글자 (연간 달력처럼 좁은 곳은 ✓만, 마우스를 올리면 내용)
+function issueIcon(task,hoverOnly){
+  var t=String(task.issue||'').trim();
+  return t&&hoverOnly?'<span class="ck" title="'+esc(t)+'">✓</span>':'';
+}
 function agreeLine(task){return String(task.agree||'').trim()?'<div class="issue agree"><b>'+esc((task.partner||'')+' 협의').trim()+'</b>'+esc(String(task.agree).trim())+'</div>':''}
+function issText(task){var t=String(task.issue||'').trim();return t?'<div class="iss"><span class="ck">✓</span>'+esc(t)+'</div>':''}
+function noteText(task){return agreeLine(task)+issText(task)}
 function issueLine(task){
   var out='';
   if(String(task.agree||'').trim())out+='<div class="issue agree"><b>'+esc((task.partner||'')+' 협의').trim()+'</b>'+esc(String(task.agree).trim())+'</div>';
-  if(String(task.issue||'').trim())out+='<div class="issue"><b>막힌 점·주의</b>'+esc(String(task.issue).trim())+'</div>';
+  out+=issText(task);
   return out;
 }
 function goalFilter(id,value){
@@ -611,9 +624,9 @@ function wireOpenTask(){
       if(!task)return;
       var completed=task.status==='완료';
       if(completed){
-        if(completedOwner&&!ownersOf(task).includes(completedOwner))completedOwner='';
+        if(!ownerMatch(task,completedOwner))completedOwner='';
       }else{
-        if(teamOwner&&!ownersOf(task).includes(teamOwner))teamOwner='';
+        if(!ownerMatch(task,teamOwner))teamOwner='';
         if(teamStatus&&teamStatus!==task.status)teamStatus='';
         if(teamGoal&&!matchGoal(task,teamGoal))teamGoal='';
       }
@@ -643,27 +656,30 @@ function renderHome(){
   var otherRequests=openRequests.filter(function(r){return r.to!==me})
     .sort(function(a,b){return b.date.localeCompare(a.date)||b.row-a.row});
   var month=+t.slice(5,7);
-  var mine=D.tasks.filter(function(x){return x.status==='진행중'&&ownersOf(x).indexOf(me)>=0&&dueInMonth(x,month)}).map(function(x){
+  // 내 업무: 진행중 + 대기(남의 답을 기다리는 일도 놓치지 않게), 이번 달이 아닌 주기 업무는 숨김
+  var mine=D.tasks.filter(function(x){return (x.status==='진행중'||x.status==='대기')&&ownersOf(x).indexOf(me)>=0&&dueInMonth(x,month)}).map(function(x){
     var due=isDate(x.due)?x.due:'',dc=!due?'':due<=t?'bad':due<=addDays(t,3)?'warn':'';
     return {t:x,due:due,dc:dc,next:latestNext(x.name)};
-  }).sort(function(a,b){return (a.due||'9999').localeCompare(b.due||'9999')});
+  }).sort(function(a,b){return (a.t.status==='대기'?1:0)-(b.t.status==='대기'?1:0)||(a.due||'9999').localeCompare(b.due||'9999')});
+  var unassigned=D.tasks.filter(function(x){return x.status!=='완료'&&!ownersOf(x).length});
   var doneRequests=D.records.filter(function(r){return r.to&&String(r.req||'').trim()&&r.reqStatus==='완료'})
     .sort(function(a,b){return b.date.localeCompare(a.date)||b.row-a.row});
   var doneDetails=$('#doneRequests'),doneOpen=doneDetails&&doneDetails.open;
   var news=newsAll?D.news:D.news.slice(0,3);
-  var h='<div class="home-actions"><button class="btn primary" type="button" id="quickRecord">+ 진행 내용 기록</button><button class="btn" type="button" id="quickRequest">확인 요청 보내기</button></div><div id="homeComposer"></div>';
+  var h='<div class="home-actions"><button class="btn primary" type="button" id="quickRecord">+ 진행 기록</button><button class="btn" type="button" id="quickRequest">확인 요청 보내기</button></div><div id="homeComposer"></div>';
+  if(unassigned.length)h+='<div class="assign-note">담당자가 정해지지 않은 업무가 <b>'+unassigned.length+'건</b> 있어요. 담당자를 정해야 각자 홈에 떠요. <button class="btn small" type="button" id="goUnassigned">담당 미정 업무 보기</button></div>';
   h+='<div class="home-grid"><div class="home-column">';
-  h+='<section class="home-section"><div class="sec-h"><h2>내 진행중 업무 <small>'+mine.length+'</small></h2></div>';
+  h+='<section class="home-section"><div class="sec-h"><h2>내 업무 <small>'+mine.length+'</small></h2></div>';
   h+=mine.length?'<div class="list home-task-list">'+mine.map(function(m){
     var task=m.t,links=taskLinks(task.link),name=esc(task.name);
     return '<div class="card home-task"><div class="home-task-summary"><div class="title">'+
-      homeTaskButton(task)+issueIcon(task)+'</div>'+taskTags(task)+subsBlock(task)+
+      homeTaskButton(task)+'</div>'+taskTags(task)+issueLine(task)+subsBlock(task)+
       taskWeekNotes(task.name,ws,homeRecords)+'</div>'+
       (m.next?'<div class="next">다음 할 일 · '+esc(m.next)+'</div>':'')+
       (links?'<div class="home-task-links">'+links+'</div>':'')+
-      '<div class="home-task-meta">'+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
+      '<div class="home-task-meta">'+(task.status==='대기'?'<span class="meta">대기 중</span>':'')+(m.due?'<span class="meta '+m.dc+'">마감 '+esc(md(m.due))+'</span>':'')+
       '<button class="btn small" type="button" data-inline-record="'+name+'">기록</button></div></div><div class="task-editor-slot" data-slot="'+name+'"></div>';
-  }).join('')+'</div>':'<div class="empty">진행 중인 내 업무가 없어요.</div>';
+  }).join('')+'</div>':'<div class="empty">진행 중이거나 대기 중인 내 업무가 없어요.</div>';
   h+='</section>';
   var recent=homeRecords.filter(function(r){return r.author===me||fromOf(r)===me||(taskOf(r.task)&&ownersOf(taskOf(r.task)).indexOf(me)>=0)})
     .sort(function(a,b){return b.date.localeCompare(a.date)||b.row-a.row}).slice(0,8);
@@ -671,12 +687,6 @@ function renderHome(){
     '<div class="table-wrap"><table><tr><th>날짜</th><th>업무</th><th>진행 현황 / 요청</th><th>다음 할 일</th></tr>'+
     recent.map(function(r){return '<tr><td>'+esc(md(r.date))+'</td><td>'+esc(r.task)+'</td><td class="done">'+esc([r.done,r.req?'(요청) '+r.req:''].filter(Boolean).join('\n'))+'</td><td class="task-next">'+esc(r.next)+'</td></tr>'}).join('')+'</table></div></details>';
   h+='</div><div class="home-column">';
-  // 이슈·협의: 파트 전체에서 꼭 챙길 내용만 한곳에
-  var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())})
-    .sort(function(a,b){return (String(b.agree||'').trim()?1:0)-(String(a.agree||'').trim()?1:0)||taskPriority(a)-taskPriority(b)});
-  h+='<section class="home-section notes"><div class="sec-h"><h2>막힌 점·협의 <small>'+notes.length+'</small></h2></div>'+
-    (notes.length?'<div class="card notes-list">'+notes.map(function(x){return '<div class="nrow"><div>'+homeTaskButton(x)+'<div class="meta">'+esc(x.owner||'담당 미정')+'</div></div><div>'+issueLine(x)+'</div></div>'}).join('')+'</div>'
-    :'<div class="empty">적어 둔 막힌 점·협의가 없어요.</div>')+'</section>';
   h+='<section class="home-section"><div class="sec-h"><h2>처리 안 된 확인 요청 <small>'+openRequests.length+'</small></h2></div>';
   if(openRequests.length)h+='<h3 class="meta home-request-caption">나에게 온 요청 ('+reqs.length+')</h3>';
   h+=reqs.length?'<div class="list">'+reqs.map(function(r){
@@ -704,6 +714,12 @@ function renderHome(){
         '<div class="body">'+esc(r.req)+'</div>'+(r.reply?'<div class="answer">답변 · '+esc(r.reply)+'</div>':'')+'</div>';
     }).join('')+'</details>';
   h+='</section>';
+  // 이슈·협의: 파트 전체에서 꼭 챙길 내용만 한곳에
+  var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())})
+    .sort(function(a,b){return (String(b.agree||'').trim()?1:0)-(String(a.agree||'').trim()?1:0)||taskPriority(a)-taskPriority(b)});
+  h+='<section class="home-section notes"><div class="sec-h"><h2>막힌 점·협의 <small>'+notes.length+'</small></h2></div>'+
+    (notes.length?'<div class="card notes-list">'+notes.map(function(x){return '<div class="nrow"><div>'+homeTaskButton(x)+'<div class="meta">'+esc(x.owner||'담당 미정')+'</div></div><div>'+noteText(x)+'</div></div>'}).join('')+'</div>'
+    :'<div class="empty">적어 둔 막힌 점·협의가 없어요.</div>')+'</section>';
   h+='<section class="home-section"><div class="sec-h"><h2>파트 소식</h2><button class="btn small" type="button" id="newsAdd">+ 소식 올리기</button></div><div id="newsForm"></div>';
   h+=news.length?'<div class="list">'+news.map(function(n){
     var title=n.link?'<a href="'+esc(n.link)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title);
@@ -719,6 +735,7 @@ function renderHome(){
     b.onclick=function(){openHomeEditor('record',b.dataset.inlineRecord,b.closest('.home-task').nextElementSibling)};
   });
   wireOpenTask();wireSubs();
+  if($('#goUnassigned'))$('#goUnassigned').onclick=function(){teamOwner='-';teamStatus='';teamGoal='';go('team')};
   $('#main').querySelectorAll('.req').forEach(function(c){
     c.querySelector('[data-reply-toggle]').onclick=function(){c.querySelector('.req-edit').hidden=false;c.querySelector('.req-edit input').focus()};
     c.querySelector('[data-reply-close]').onclick=function(){c.querySelector('.req-edit').hidden=true};
@@ -774,8 +791,8 @@ function teamTaskTable(rows,ws,emptyText){
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
         var rank=taskPriority(x),taskId=esc(x.no);
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
-          '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+issueIcon(x)+
-          taskTags(x)+agreeLine(x)+subsBlock(x,true)+taskWeekNotes(x.name,ws)+'</td>'+
+          '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
+          taskTags(x)+issueLine(x)+subsBlock(x,true)+taskWeekNotes(x.name,ws)+'</td>'+
           taskDetailCell('다음 할 일',esc(latestNext(x.name)),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
           taskDetailCell('마감',esc(md(x.due)))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
           taskDetailCell('분류',esc(x.cat),'task-category')+
@@ -790,12 +807,13 @@ function renderTeam(){
   var ws=monday(D.today);
   var rows=D.tasks.slice().sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var active=rows.filter(function(x){
-    return x.status!=='완료'&&(!teamOwner||ownersOf(x).includes(teamOwner))&&(!teamStatus||x.status===teamStatus)&&matchGoal(x,teamGoal);
+    return x.status!=='완료'&&ownerMatch(x,teamOwner)&&(!teamStatus||x.status===teamStatus)&&matchGoal(x,teamGoal);
   });
   var completed=rows.filter(function(x){return x.status==='완료'});
-  var visibleCompleted=completed.filter(function(x){return !completedOwner||ownersOf(x).includes(completedOwner)});
+  var visibleCompleted=completed.filter(function(x){return ownerMatch(x,completedOwner)});
   function ownerFilter(id,owner){
-    return '<select class="field" id="'+id+'" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===owner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>';
+    return '<select class="field" id="'+id+'" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===owner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+
+      '<option value="-"'+(owner==='-'?' selected':'')+'>담당 미정</option></select>';
   }
   var statuses=Array.from(new Set(['진행중','대기','보류'].concat(rows.map(function(x){return x.status}).filter(function(s){return s&&s!=='완료'}))));
   var h='<div class="tools">'+ownerFilter('tOwner',teamOwner)+
@@ -823,7 +841,10 @@ function renderTeam(){
       (previousNext?'<div class="hint">직전 계획 · '+esc(previousNext)+'</div>':'')+'</div></div></fieldset>';
     var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
-      '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div></div>'+
+      '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div></div></div>'+
+      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 다음 할 일에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
+      '<details class="more-fields"'+([v.cat,v.cycle,v.goal,v.partner,v.agree,v.link].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제·협의·링크</summary>'+
+      '<div class="row2"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div></div></div>'+
       '<div class="row2"><div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="예: 매주, 매년 11월">'+
       '</div><div><label class="lab">과제 번호</label><select class="field" name="goal"><option value="">없음</option>'+
       goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===v.goal?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
@@ -831,7 +852,7 @@ function renderTeam(){
       '<div class="meta" style="margin-top:4px">주기를 비워 두면 한 번 하는 일이에요.</div>'+
       '<label class="lab">협의 부서</label><input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">'+
       '<label class="lab">협의 내용</label><textarea class="field" name="agree" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>'+
-      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 다음 할 일에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea><label class="lab">관련 링크</label><textarea class="field" name="link">'+esc(v.link)+'</textarea>';
+      '<label class="lab">관련 링크</label><textarea class="field" name="link">'+esc(v.link)+'</textarea></details>';
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     f.innerHTML='<form class="inline-editor task-form"><div class="editor-top"><h3>'+(x?'업무 수정':'업무 추가')+'</h3>'+actions+'</div>'+
       '<label class="lab">업무명</label><input class="field" name="name" required value="'+esc(v.name)+'">'+
@@ -958,7 +979,7 @@ function yearCells(months){
 function noteMarks(task){
   var out='';
   if(String(task.agree||'').trim())out+='<span class="mk a" title="'+esc((task.partner||'')+' 협의: '+task.agree)+'">협의</span>';
-  out+=issueIcon(task);
+  out+=issueIcon(task,true);
   return out;
 }
 function yearLine(task,months){
@@ -989,14 +1010,15 @@ function summaryBand(tasks){
 }
 function renderYear(){
   var months=yearMonths();
-  var base=D.tasks.filter(function(x){return !yearOwner||ownersOf(x).includes(yearOwner)});
+  var base=D.tasks.filter(function(x){return ownerMatch(x,yearOwner)});
   var open=base.filter(function(x){return x.status!=='완료'&&matchGoal(x,yearGoal)}).sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var late=open.filter(isLate);
   var dated=open.filter(function(x){return !isLate(x)&&(x.cycle||isDate(x.due))}),undated=open.filter(function(x){return !x.cycle&&!isDate(x.due)});
   var h=summaryBand(base);
   // 과제는 참고 정보: 작은 선택 칸으로만 거른다
   h+='<div class="tools">'+goalFilter('yGoal',yearGoal)+
-    '<select class="field" id="yOwner" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></div>';
+    '<select class="field" id="yOwner" style="width:auto"><option value="">담당자 전체</option>'+D.names.map(function(n){return '<option'+(n===yearOwner?' selected':'')+'>'+esc(n)+'</option>'}).join('')+
+    '<option value="-"'+(yearOwner==='-'?' selected':'')+'>담당 미정</option></select></div>';
   if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 '+late.length+'건 · 새 마감일을 고르거나 완료를 누르면 바로 저장돼요</div><div class="its">'+
     late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'<button class="btn small done-btn" type="button" data-done-id="'+esc(x.no)+'">완료</button></div>'}).join('')+'</div></div>';
   var pct=todayPct();
