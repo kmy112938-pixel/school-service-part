@@ -4,15 +4,16 @@
 
 const TZ = 'Asia/Seoul';
 const SH = { tasks: '업무리스트', records: '업무기록', requests: '확인요청', news: '파트 소식', plans: '개선과제', lists: '목록', trash: '삭제한 업무' };
-// 업무리스트 J~M: 주기 · 과제 번호 · 협의 · 협의 내용 / 목록 D: 과제(10대 과제 번호와 이름)
-const COLS = { tasks: 13, records: 9, requests: 11, news: 5, plans: 6, trash: 15, lists: 4 };
+// 업무리스트 J~N: 주기 · 과제 번호 · 협의 · 협의 내용 · 하위 업무 / 목록 D: 과제(10대 과제 번호와 이름)
+// 하위 업무는 한 줄에 하나: '[x] 끝난 일' / '[ ] 남은 일'
+const COLS = { tasks: 14, records: 9, requests: 11, news: 5, plans: 6, trash: 16, lists: 4 };
 const D_ = 'yyyy-mm-dd';
 const FORMATS = {
-  tasks: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@', '@'],
+  tasks: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@', '@', '@'],
   records: ['0', '0', '@', D_, '@', '@', '@', '@', '@'],
   requests: ['0', '0', '@', D_, '@', '@', '@', '@', '@', '@', '@'],
   news: [D_, '@', '@', '@', '@'],
-  trash: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@', '@', '@', '@']
+  trash: ['0', '0', '@', '@', '@', '@', D_, '@', '@', '@', '@', '@', '@', '@', '@', '@']
 };
 const STATUSES = ['진행중', '대기', '보류', '완료'];
 
@@ -21,7 +22,7 @@ function doGet() {
 }
 
 function doPost(e) {
-  const api = { getData: getData, addTask: addTask, editTask: editTask, setDue: setDue, deleteTask: deleteTask, addRecord: addRecord, updateRequest: updateRequest, addNews: addNews };
+  const api = { getData: getData, addTask: addTask, editTask: editTask, setDue: setDue, setStatus: setStatus, setSubs: setSubs, deleteTask: deleteTask, addRecord: addRecord, updateRequest: updateRequest, addNews: addNews };
   let out;
   ROWS_ = {};
   try {
@@ -157,7 +158,7 @@ function readTasks_() {
     const v = x.v;
     return { r: x.r, no: str_(v[0]), priority: Number(v[1]) || 0, name: str_(v[2]), cat: str_(v[3]), owner: str_(v[4]),
              status: str_(v[5]), due: str_(v[6]), issue: str_(v[7]), link: str_(v[8]),
-             cycle: str_(v[9]), goal: str_(v[10]), partner: str_(v[11]), agree: str_(v[12]) };
+             cycle: str_(v[9]), goal: str_(v[10]), partner: str_(v[11]), agree: str_(v[12]), subs: str_(v[13]) };
   });
 }
 
@@ -204,7 +205,7 @@ function member_(name) {
 
 /* 업무 */
 // 저장 직전에 다른 사람이 바꿨는지 비교하는 칸
-const TASK_KEYS_ = ['name', 'cat', 'owner', 'status', 'due', 'issue', 'link', 'cycle', 'goal', 'partner', 'agree'];
+const TASK_KEYS_ = ['name', 'cat', 'owner', 'status', 'due', 'issue', 'link', 'cycle', 'goal', 'partner', 'agree', 'subs'];
 function addTask(p) { return saveTask_(p, false); }
 function editTask(p) { return saveTask_(p, true); }
 
@@ -222,13 +223,13 @@ function isEventName_(name) {
   return /이벤트|공모전/.test(name) && !/기획|효과 분석/.test(name);
 }
 
-function saveTask_(p, editing) {
+function saveTask_(p, editing, quick) {
   p = p || {};
   const name = text_(p.name), rank = Number(p.priority);
   if (!name) throw new Error('업무명을 입력해 주세요.');
   if (!Number.isSafeInteger(rank) || rank < 1 || rank > 100000) throw new Error('우선순위를 확인해 주세요.');
   if (STATUSES.indexOf(p.status) < 0) throw new Error('상태를 선택해 주세요.');
-  if (!Array.isArray(p.owners) || !p.owners.length) throw new Error('담당자를 선택해 주세요.');
+  if (!Array.isArray(p.owners) || (!quick && !p.owners.length)) throw new Error('담당자를 선택해 주세요.');
   if (p.due) date_(p.due);
   const rec = p.record || {};
   const hasRecord = !!(text_(rec.done) || text_(rec.next));
@@ -263,13 +264,14 @@ function saveTask_(p, editing) {
     task.goal = text_(p.goal);
     task.partner = text_(p.partner);
     task.agree = text_(p.agree);
+    task.subs = p.subs === undefined ? (existing ? existing.subs : '') : text_(p.subs);
     if (!existing) tasks.push(task);
     // 이벤트를 완료하면 2주 뒤 마감인 '효과 분석' 할 일을 자동으로 만든다 (이미 있으면 만들지 않음)
     let follow = null;
     if (newlyCompleted && isEventName_(name) && !tasks.some(function (t) { return t.name === name + ' 효과 분석'; })) {
       follow = { no: '', r: 0, priority: 999999, name: name + ' 효과 분석', cat: task.cat, owner: task.owner, status: '진행중',
         due: Utilities.formatDate(new Date(Date.now() + 14 * 864e5), TZ, 'yyyy-MM-dd'),
-        issue: '이벤트를 완료해서 자동으로 생긴 할 일', link: '', cycle: '', goal: task.goal || '7-3', partner: task.partner, agree: '' };
+        issue: '이벤트를 완료해서 자동으로 생긴 할 일', link: '', cycle: '', goal: task.goal || '7-3', partner: task.partner, agree: '', subs: '' };
       tasks.push(follow);
     }
     if (!newlyCompleted) {
@@ -282,7 +284,7 @@ function saveTask_(p, editing) {
     }).forEach(function (t, i) { t.priority = i + 1; });
 
     const values = [id_(task.no), task.priority, task.name, task.cat, task.owner, task.status, task.due ? date_(task.due) : '', task.issue, task.link,
-      task.cycle, task.goal, task.partner, task.agree];
+      task.cycle, task.goal, task.partner, task.agree, task.subs];
     if (existing) {
       update_('tasks', task.r, values);
     } else {
@@ -292,7 +294,7 @@ function saveTask_(p, editing) {
     if (follow) {
       follow.no = String(nextTaskId_());
       append_('tasks', [id_(follow.no), follow.priority, follow.name, follow.cat, follow.owner, follow.status, date_(follow.due), follow.issue, '',
-        '', follow.goal, follow.partner, '']);
+        '', follow.goal, follow.partner, '', '']);
       follow.r = rows_('tasks')[rows_('tasks').length - 1].r;
     }
     writePriorities_(tasks);
@@ -311,6 +313,32 @@ function setDue(id, due, oldDue) {
     if (task.due !== String(oldDue || '')) throw new Error('다른 사람이 먼저 마감일을 바꿨어요. 새로고침해 주세요.');
     sheet_(SH.tasks).getRange(task.r, 7).setNumberFormat(D_).setValue(due ? date_(due) : '');
     rows_('tasks').forEach(function (x) { if (x.r === task.r) x.v[6] = due; });
+    return getData();
+  });
+}
+// 상태만 바꾸기 (화면에서 바로). 완료하면 우선순위 정렬·이벤트 효과 분석 자동 생성까지 같은 규칙
+function setStatus(id, status, oldStatus) {
+  const all = readTasks_();
+  const t = all.filter(function (x) { return x.no === String(id); })[0];
+  if (!t) throw new Error('업무를 찾지 못했어요. 새로고침해 주세요.');
+  if (t.status !== String(oldStatus || '')) throw new Error('다른 사람이 먼저 상태를 바꿨어요. 새로고침해 주세요.');
+  const base = {};
+  TASK_KEYS_.forEach(function (k) { base[k] = t[k]; });
+  return saveTask_({ id: t.no, name: t.name, priority: t.status === '완료' && status !== '완료'
+      ? all.filter(function (x) { return x.status !== '완료'; }).length + 1 // 완료를 되돌리면 진행 업무 맨 뒤로
+      : (t.priority > 0 && t.priority <= 100000 ? t.priority : 1), status: status,
+    owners: t.owner ? t.owner.split(/\s*[,·\/]\s*/).filter(String) : [], due: t.due, cat: t.cat, issue: t.issue, link: t.link,
+    cycle: t.cycle, goal: t.goal, partner: t.partner, agree: t.agree, subs: t.subs, base: base }, true, true);
+}
+// 하위 업무 저장 (체크·추가·삭제). oldSubs가 지금 값과 다르면 다른 사람이 먼저 바꾼 것
+function setSubs(id, subs, oldSubs) {
+  return withLock_(function () {
+    const task = readTasks_().filter(function (t) { return t.no === String(id); })[0];
+    if (!task) throw new Error('업무를 찾지 못했어요. 새로고침해 주세요.');
+    if (task.subs !== String(oldSubs || '')) throw new Error('다른 사람이 먼저 하위 업무를 바꿨어요. 새로고침해 주세요.');
+    const value = text_(subs);
+    sheet_(SH.tasks).getRange(task.r, 14).setNumberFormat('@').setValue(value);
+    rows_('tasks').forEach(function (x) { if (x.r === task.r) x.v[13] = value; });
     return getData();
   });
 }
@@ -340,11 +368,11 @@ function deleteTask(id, base, me) {
     const sh = sheet_(SH.tasks);
     if (!ss_().getSheetByName(SH.trash)) {
       const created = ss_().insertSheet(SH.trash, ss_().getNumSheets());
-      created.getRange(1, 1, 1, COLS.trash).setValues([sh.getRange(1, 1, 1, 9).getValues()[0].concat(['삭제 일시', '삭제한 사람', '주기', '과제 번호', '협의', '협의 내용'])]);
+      created.getRange(1, 1, 1, COLS.trash).setValues([sh.getRange(1, 1, 1, 9).getValues()[0].concat(['삭제 일시', '삭제한 사람', '주기', '과제 번호', '협의', '협의 내용', '하위 업무'])]);
       created.setFrozenRows(1);
     }
     append_('trash', [id_(task.no), task.priority, task.name, task.cat, task.owner, task.status, task.due ? date_(task.due) : '',
-      text_(task.issue), text_(task.link), now_(), by, text_(task.cycle), text_(task.goal), text_(task.partner), text_(task.agree)]);
+      text_(task.issue), text_(task.link), now_(), by, text_(task.cycle), text_(task.goal), text_(task.partner), text_(task.agree), text_(task.subs)]);
     SpreadsheetApp.flush();
     sh.deleteRow(task.r);
     ROWS_.tasks = rows_('tasks').filter(function (x) { return x.r !== task.r; });
