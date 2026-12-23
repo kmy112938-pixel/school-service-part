@@ -302,13 +302,34 @@ var TASK_ST = {'진행중':['--task-progress','--task-progress-bg'],'대기':['-
 
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+// 링크 이름: 줄에 적힌 설명이 있으면 그걸, 없으면 주소를 보고 어디로 가는지
+function siteName(url){
+  var h='';try{h=new URL(url).hostname.replace(/^www\./,'')}catch(e){return '링크'}
+  var path='';try{path=new URL(url).pathname}catch(e){}
+  if(/figma\.com$/.test(h))return 'Figma';
+  if(/sharepoint\.com$|onedrive\.live\.com$|1drv\.ms$/.test(h))return /\/:p:\//.test(path)?'원드라이브 PPT':/\/:x:\//.test(path)?'원드라이브 엑셀':/\/:w:\//.test(path)?'원드라이브 문서':'원드라이브';
+  if(/docs\.google\.com$/.test(h))return /spreadsheets/.test(path)?'구글 시트':/presentation/.test(path)?'구글 슬라이드':/forms/.test(path)?'구글 설문':'구글 문서';
+  if(/drive\.google\.com$/.test(h))return '구글 드라이브';
+  if(/notion\.(so|site)$/.test(h))return '노션';
+  if(/github\.io$/.test(h))return '웹 페이지';
+  if(/claude\.ai$/.test(h))return 'Claude';
+  return h;
+}
 function taskLinks(value){
   var raw=String(value||'').trim();if(!raw)return '';
-  var lines=raw.split(/\r?\n/).filter(function(l){return l.trim()});var html=[],pending='';
-  lines.forEach(function(line){var urls=line.match(/https?:\/\/[^\s<>"']+/gi)||[];
-    if(!urls.length){if(pending)html.push(esc(pending));pending=line.trim();return;}
-    urls.forEach(function(url,i){var label=(i===0?(pending||line.replace(url,'').trim()):'')||'관련 링크';html.push('<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>');});pending='';
-  });if(pending)html.push(esc(pending));return '<div class="task-links">'+html.join(' · ')+'</div>';
+  var lines=raw.split(/\r?\n/).filter(function(l){return l.trim()}),items=[],pending='',seen={};
+  lines.forEach(function(line){
+    var urls=line.match(/https?:\/\/[^\s<>"']+/gi)||[];
+    if(!urls.length){if(pending)items.push(esc(pending));pending=line.trim();return}
+    urls.forEach(function(url,i){
+      var label=(i===0?(pending||line.replace(url,'').trim()):'')||siteName(url);
+      seen[label]=(seen[label]||0)+1;if(seen[label]>1)label+=' '+seen[label];
+      items.push('<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>');
+    });
+    pending='';
+  });
+  if(pending)items.push(esc(pending));
+  return '<div class="task-links">'+items.map(function(x){return '<div>'+x+'</div>'}).join('')+'</div>';
 }
 function pill(s,colors){colors=colors||ST;var c=colors[s]||colors['대기'];return '<span class="pill" style="color:var('+c[0]+');background:var('+c[1]+')">'+esc(s||'-')+'</span>'}
 function toast(m,err){var t=$('#toast');t.textContent=m;t.className='toast'+(err?' err':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2600)}
@@ -553,13 +574,13 @@ function taskOptions(selected){
 function editorHTML(mode,task,embedded){
   var requestOnly=mode==='request';
   return '<div class="inline-editor record-editor" data-mode="'+mode+'">'+
-    '<div class="editor-top"><h3>'+(requestOnly?'확인 요청 보내기':'진행 내용 기록')+'</h3>'+
+    '<div class="editor-top"><h3>'+(requestOnly?'확인 요청 보내기':'진행 기록')+'</h3>'+
     (embedded?'<button class="btn small" type="button" data-editor-close>닫기</button>':'')+'</div>'+
     '<div class="row2"><div><label class="lab">날짜</label><input class="field" type="date" data-f="date" value="'+esc(D.today)+'"></div>'+
     '<div><label class="lab">업무</label><select class="field" data-f="task">'+taskOptions(task)+'</select></div></div>'+
-    (requestOnly?'<div data-f="hint"></div>':'<div class="task-record-grid"><div><label class="lab" for="home-record-done">진행 현황</label>'+
+    (requestOnly?'<div data-f="hint"></div>':'<div class="task-record-grid"><div><label class="lab" for="home-record-done">한 일</label>'+
     '<textarea class="field" data-f="done" id="home-record-done" placeholder="진행한 내용을 적어 주세요"></textarea></div>'+
-    '<div><label class="lab" for="home-record-next">다음 할 일</label><textarea class="field" data-f="next" id="home-record-next" placeholder="다음에 할 일 (선택)"></textarea>'+
+    '<div><label class="lab" for="home-record-next">할 일</label><textarea class="field" data-f="next" id="home-record-next" placeholder="(선택)"></textarea>'+
     '<div data-f="hint"></div></div></div>')+
     (requestOnly?'<div data-f="req-fields">':('<div style="margin-top:10px"><button class="btn ghost small" type="button" data-f="req-toggle">+ 확인 요청도 보내기</button></div><div data-f="req-fields" hidden>'))+
     '<label class="lab">받는 사람</label><select class="field" data-f="to"><option value="">받는 사람 선택</option>'+
@@ -570,7 +591,7 @@ function editorHTML(mode,task,embedded){
 }
 function wireEditor(el,close){
   var f=function(name){return el.querySelector('[data-f="'+name+'"]')};
-  var hint=function(){var n=f('task').value,p=n?latestNext(n):'';f('hint').innerHTML=p?'<div class="hint">직전 계획 · '+esc(p)+'</div>':''};
+  var hint=function(){var n=f('task').value,p=n?latestNext(n):'';f('hint').innerHTML=p?'<div class="hint">지난번 할 일 · '+esc(p)+'</div>':''};
   f('task').onchange=function(){hint()};hint();
   var toggle=f('req-toggle');
   if(toggle)toggle.onclick=function(){f('req-fields').hidden=!f('req-fields').hidden;toggle.textContent=f('req-fields').hidden?'+ 확인 요청도 보내기':'− 요청 빼기'};
@@ -582,7 +603,7 @@ function wireEditor(el,close){
     if(!task){toast('업무를 골라 주세요.',true);f('task').focus();return}
     if(withReq&&!req){toast('요청 내용을 적어 주세요.',true);f('req').focus();return}
     if(withReq&&!to){toast('받는 사람을 골라 주세요.',true);f('to').focus();return}
-    if(!done&&!next&&!req){toast('진행 현황이나 다음 할 일을 적어 주세요.',true);(f('done')||f('req')).focus();return}
+    if(!done&&!next&&!req){toast('한 일이나 할 일을 적어 주세요.',true);(f('done')||f('req')).focus();return}
     call('addRecord',[{date:date,task:task,done:done,next:next,from:me,to:to,req:req}],btn,withReq&& !done&&!next?'요청을 보냈어요':'저장했어요');
   };
 }
@@ -666,7 +687,7 @@ function renderHome(){
   var recent=homeRecords.filter(function(r){return r.author===me||fromOf(r)===me||(taskOf(r.task)&&ownersOf(taskOf(r.task)).indexOf(me)>=0)})
     .sort(function(a,b){return b.date.localeCompare(a.date)||b.row-a.row}).slice(0,8);
   if(recent.length) h+='<details class="home-history"><summary>최근 기록 ('+recent.length+'건)</summary>'+
-    '<div class="table-wrap"><table><tr><th>날짜</th><th>업무</th><th>진행 현황 / 요청</th><th>다음 할 일</th></tr>'+
+    '<div class="table-wrap"><table><tr><th>날짜</th><th>업무</th><th>한 일 / 요청</th><th>할 일</th></tr>'+
     recent.map(function(r){return '<tr><td>'+esc(md(r.date))+'</td><td>'+esc(r.task)+'</td><td class="done">'+esc([r.done,r.req?'(요청) '+r.req:''].filter(Boolean).join('\n'))+'</td><td class="task-next">'+esc(r.next)+'</td></tr>'}).join('')+'</table></div></details>';
   h+='</div><div class="home-column">';
   h+='<section class="home-section"><div class="sec-h"><h2>처리 안 된 확인 요청 <small>'+openRequests.length+'</small></h2></div>';
@@ -697,7 +718,7 @@ function renderHome(){
     }).join('')+'</details>';
   h+='</section>';
   // 이슈·협의: 파트 전체에서 꼭 챙길 내용만 한곳에
-  var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())})
+  var notes=D.tasks.filter(function(x){return x.status!=='완료'&&(String(x.issue||'').trim()||String(x.agree||'').trim())&&!mine.some(function(m){return m.t===x})}) // 내 업무 카드에 이미 보이는 건 빼기
     .sort(function(a,b){return (String(b.agree||'').trim()?1:0)-(String(a.agree||'').trim()?1:0)||taskPriority(a)-taskPriority(b)});
   h+='<section class="home-section notes"><div class="sec-h"><h2>막힌 점·협의 <small>'+notes.length+'</small></h2></div>'+
     (notes.length?'<div class="card notes-list">'+notes.map(function(x){return '<div class="nrow"><div>'+homeTaskButton(x)+'<div class="meta">'+esc(x.owner||'담당 미정')+'</div></div><div>'+noteText(x)+'</div></div>'}).join('')+'</div>'
@@ -767,12 +788,6 @@ function progressPair(task){
     (n?'<div class="pp-row next"><span class="k">할 일</span><span>'+esc(n)+'</span></div>':'')+
     (ag||pt?'<div class="pp-row agree"><span class="k">협의</span><span>'+(pt?'<b>'+esc(pt)+'</b> ':'')+esc(ag)+'</span></div>':'')+'</div>';
 }
-function taskWeekNotes(name,ws,source){
-  var records=recsInWeek(name,ws,source).filter(function(r){return String(r.done||'').trim()})
-    .sort(function(a,b){return a.date.localeCompare(b.date)});
-  var done=records.map(function(r){return md(r.date)+' '+r.done}).join('\n');
-  return done?'<div class="task-week"><span class="meta">진행 현황 · </span>'+esc(done)+'</div>':'';
-}
 function taskDetailCell(label,content,cssClass){
   return '<td role="cell"'+(cssClass?' class="'+cssClass+'"':'')+'>'+
     (content?'<span class="task-mobile-label" aria-hidden="true">'+label+'</span>'+content:'')+'</td>';
@@ -780,7 +795,7 @@ function taskDetailCell(label,content,cssClass){
 function teamTaskTable(rows,ws,emptyText){
   return rows.length?'<div class="team-table-wrap"><table role="table"><thead class="team-head" role="rowgroup"><tr role="row">'+
     '<th class="task-priority" scope="col" role="columnheader">우선순위</th><th class="task-title" scope="col" role="columnheader">업무명</th>'+
-    '<th class="task-next" scope="col" role="columnheader">한 일 → 할 일</th><th class="task-related" scope="col" role="columnheader">관련 링크</th>'+
+    '<th class="task-next" scope="col" role="columnheader">진행</th><th class="task-related" scope="col" role="columnheader">관련 링크</th>'+
     '<th class="task-due" scope="col" role="columnheader">마감</th><th class="task-status" scope="col" role="columnheader">상태</th>'+
     '<th class="task-owner" scope="col" role="columnheader">담당자</th>'+
     '<th class="task-edit" scope="col" role="columnheader" aria-label="수정"></th></tr></thead><tbody role="rowgroup">'+rows.map(function(x){
@@ -788,7 +803,7 @@ function teamTaskTable(rows,ws,emptyText){
         return '<tr class="team-task-row" role="row">'+taskDetailCell('우선순위',esc(Number.isFinite(rank)?rank:'-'))+
           '<td class="task-title" role="cell"><button class="task-name-button" type="button" data-edit-task="'+taskId+'" aria-expanded="false" aria-label="'+esc(x.name)+' 수정">'+esc(x.name)+'</button>'+
           issText(x)+'</td>'+
-          taskDetailCell('한 일 → 할 일',progressPair(x),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
+          taskDetailCell('진행',progressPair(x),'task-next')+taskDetailCell('관련 링크',taskLinks(x.link),'task-related')+
           taskDetailCell('마감',(x.due?esc(md(x.due)):'')+(x.cycle?'<span class="cyc">'+esc(x.cycle)+'</span>':''))+taskDetailCell('상태',statusSelect(x))+taskDetailCell('담당자',esc(x.owner))+
           '<td class="task-edit" role="cell"><button class="btn small" type="button" data-edit-task="'+taskId+'" aria-expanded="false">수정</button></td></tr>'+
           '<tr hidden data-edit-slot="'+taskId+'" role="row"><td colspan="8" role="cell"></td></tr>';
@@ -829,14 +844,14 @@ function renderTeam(){
     var previousNext=x?latestNext(x.name):'';
     var recordFields='<fieldset class="task-record-fields"><legend>진행 기록'+(x?'':' (선택)')+'</legend>'+
       '<label class="lab" for="task-record-date">기록 날짜</label><input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">'+
-      '<div class="task-record-grid"><div><label class="lab" for="task-record-done">진행 현황</label>'+
+      '<div class="task-record-grid"><div><label class="lab" for="task-record-done">한 일</label>'+
       '<textarea class="field" id="task-record-done" name="recordDone"></textarea></div>'+
-      '<div><label class="lab" for="task-record-next">다음 할 일</label><textarea class="field" id="task-record-next" name="recordNext"></textarea>'+
-      (previousNext?'<div class="hint">직전 계획 · '+esc(previousNext)+'</div>':'')+'</div></div></fieldset>';
+      '<div><label class="lab" for="task-record-next">할 일</label><textarea class="field" id="task-record-next" name="recordNext"></textarea>'+
+      (previousNext?'<div class="hint">지난번 할 일 · '+esc(previousNext)+'</div>':'')+'</div></div></fieldset>';
     var taskFields='<div class="row2"><div><label class="lab">우선순위</label><input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'"></div><div><label class="lab">상태</label><select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div></div>'+
       '<label class="lab">담당자</label><div class="stack-mobile">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>'+
       '<div class="row2"><div><label class="lab">마감일</label><input class="field" type="date" name="due" value="'+esc(v.due)+'"></div><div></div></div>'+
-      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 다음 할 일에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
+      '<label class="lab">막힌 점·주의</label><textarea class="field" name="issue" placeholder="할 일은 진행 기록에, 여기엔 막힌 점·주의할 점만">'+esc(v.issue)+'</textarea>'+
       '<details class="more-fields"'+([v.cat,v.cycle,v.goal,v.partner,v.agree,v.link].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제·협의·링크</summary>'+
       '<div class="row2"><div><label class="lab">분류</label><select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div></div></div>'+
       '<div class="row2"><div><label class="lab">주기</label><input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="예: 매주, 매년 11월">'+
@@ -961,7 +976,7 @@ function renderYear(){
   var h=summaryBand(base);
   h+='<div class="tools">'+ownerSelect()+(D.cats.length?'<select class="field" id="yCat" style="width:auto"><option value="">분류 전체</option>'+
     D.cats.map(function(c){return '<option'+(c===yearCat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>':'')+'</div>';
-  if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 '+late.length+'건 · 새 마감일을 고르거나 완료를 누르면 바로 저장돼요</div><div class="its">'+
+  if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 · 새 마감일을 고르거나 완료를 누르면 바로 저장돼요</div><div class="its">'+
     late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'<button class="btn small done-btn" type="button" data-done-id="'+esc(x.no)+'">완료</button></div>'}).join('')+'</div></div>';
   if(every.length)h+='<div class="every"><b>매주·매월</b>'+every.map(function(x){return '<span>'+homeTaskButton(x)+'<span class="who" style="font-size:12.5px;color:var(--ink-3)"> '+esc(x.cycle)+'</span></span>'}).join('')+'</div>';
   // 12개월 칸: 이번 달부터
