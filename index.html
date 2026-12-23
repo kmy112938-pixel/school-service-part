@@ -55,8 +55,6 @@ h2 small{font-weight:500;color:var(--ink-3);margin-left:4px}
 .flag.bad{background:var(--bad-soft);color:var(--bad)}.flag.warn{background:var(--warn-soft);color:var(--warn)}
 .field{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px}
 textarea.field{resize:vertical;min-height:70px}
-label.lab{display:block;font-size:14.5px;font-weight:600;color:var(--ink-2);margin:12px 0 4px}
-.row2{display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px}
 .hint{overflow-wrap:anywhere;font-size:14.5px;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:6px 10px;margin-top:6px}
 .task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
 .task .main{grid-row:1/3}
@@ -120,37 +118,6 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .task-form .editor-top{flex-wrap:wrap}
 .task-edit-actions{margin:0 0 0 auto}
 .task-edit-actions .btn{min-width:78px;min-height:44px;padding:9px 16px;font-size:17px}
-.task-edit-grid{display:flex;flex-direction:column;gap:14px;margin-top:14px}
-.task-edit-grid fieldset{margin:0;padding:0 12px 12px;min-width:0;border:1px solid var(--line);border-radius:8px}
-/* 영역 구분: 진행(연한 파랑) / 업무 정보(연한 회색) */
-.task-edit-grid .task-record-fields{background:#F3F7FD;border-color:#CFDDF2}
-.task-edit-grid .task-record-fields>legend{color:#0050B9;background:#F3F7FD;padding:2px 8px;border:1px solid #CFDDF2;border-radius:6px}
-.task-edit-grid .task-info-fields{background:#F7F8FA;border-color:#DDE2E8}
-.task-edit-grid .task-info-fields>legend{color:var(--ink-2);background:#F7F8FA;padding:2px 8px;border:1px solid #DDE2E8;border-radius:6px}
-.task-edit-grid .field,.task-edit-grid .todo{background:#fff}
-.task-info-fields .more-fields{border-top-color:#DDE2E8}
-.task-edit-grid legend{font-weight:700}
-.task-edit-grid .row2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.task-edit-grid .field{min-width:0}
-.task-record-grid textarea{min-height:64px}
-/* 한 일 위, 할 일 아래 (업무리스트의 '진행' 칸과 같은 모양): 왼쪽 작은 이름표 + 오른쪽 내용 */
-.task-record-grid{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.task-record-grid>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start}
-.task-record-grid>div>label.lab{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--ink-3)}
-.task-record-grid>.rec-next>label.lab{color:#0050B9}
-.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr);gap:10px}
-.row3.wide{grid-template-columns:repeat(3,minmax(0,1fr))}
-.info-top{display:grid;grid-template-columns:150px 180px 100px minmax(0,1fr);gap:12px;align-items:start}
-.info-top .owners{padding-top:8px}
-.info-mid textarea{min-height:64px}
-.task-name-input{max-width:560px}
-.agree-row{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px;align-items:start}
-.agree-row textarea{min-height:40px}
-.task-record-grid input[type=date]{max-width:200px}
-.task-record-grid textarea[name=agree]{min-height:52px}
-.task-record-grid>div>[data-f=hint]{grid-column:2}
-@container(max-width:720px){.task-edit-grid,.task-record-grid{grid-template-columns:minmax(0,1fr)}}
-@container(max-width:440px){.task-edit-grid .row2{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:980px){
   .team-table-wrap :is(table,tbody){display:block}
   .team-table-wrap table{border:0;background:none;overflow:visible}
@@ -211,7 +178,6 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
   .home-column{gap:20px}
 }
 @media (max-width:640px){
-  .row2{grid-template-columns:1fr}
   .inline-editor{padding:12px}
   th,td{padding:7px 8px}
 }
@@ -252,8 +218,10 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .fbox .more-fields{margin-top:14px;padding-top:8px;border-top:1px solid #DDE2E8}
 .fbox .more-fields>.fg{margin-top:8px}
 .tf>.fg{margin-top:14px}
-.tf .tf-top{align-items:flex-end;gap:16px}
-.tf .tf-name{flex:0 1 560px;min-width:0}
+.tf-top{align-items:flex-end;gap:16px}
+.tf-name{flex:1 1 auto;max-width:560px;min-width:0}
+.rf .req-edit,.req-edit.rf .field{margin-top:6px}
+.req-only{margin-top:-4px}
 .tf .editor-top,.rf .editor-top{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .tf .ev-hint span{margin-top:8px}
 /* 이슈: 업무마다 꼭 챙길 내용 */
@@ -666,17 +634,16 @@ function taskOptions(selected){
 /* ---------- 할 일 체크리스트 (진행 기록용) ----------
    지난번 할 일이 체크 항목으로 들어가고, 체크하면 그 내용이 '한 일'로 옮겨진다. Enter로 새 할 일 추가. */
 function splitTodo(text){return String(text||'').split(/\r?\n| · /).map(function(x){return x.replace(/^[-•·]\s*/,'').trim()}).filter(Boolean)}
-var DONE_HINT='할 일을 체크하면 여기로 옮겨져요. 덧붙일 말만 적어도 돼요.';
 function todoBox(prev){
   return '<div class="todo" data-todo>'+'<div class="todo-items"></div>'+
-    '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가 (Enter)" aria-label="할 일 추가"></div>';
+    '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가" aria-label="할 일 추가"></div>';
 }
 function wireTodo(box,doneEl,prev){
   var items=splitTodo(prev),list=box.querySelector('.todo-items');
   box.dataset.prev=items.join('\n');
   function draw(){
     list.innerHTML=items.length?items.map(function(t,i){return '<label class="ti"><input type="checkbox" data-i="'+i+'"><span>'+esc(t)+'</span>'+
-      '<button type="button" class="x" data-x="'+i+'" aria-label="할 일 지우기">×</button></label>'}).join(''):'<div class="todo-empty">남은 할 일이 없어요</div>';
+      '<button type="button" class="x" data-x="'+i+'" aria-label="할 일 지우기">×</button></label>'}).join(''):'';
     list.querySelectorAll('[data-i]').forEach(function(cb){cb.onchange=function(){
       var t=items.splice(+cb.dataset.i,1)[0];
       doneEl.value=(doneEl.value.trim()?doneEl.value.replace(/\s+$/,'')+'\n':'')+t;draw();
@@ -699,19 +666,19 @@ function editorHTML(mode,task,embedded){
   var requestOnly=mode==='request';
   var F=function(span,label,html){return '<div class="fi s'+span+'"><label class="fl">'+label+'</label>'+html+'</div>'};
   return '<div class="inline-editor record-editor rf" data-mode="'+mode+'">'+
-    '<div class="editor-top"><h3>'+(requestOnly?'확인 요청 보내기':'진행 기록')+'</h3>'+
-    (embedded?'<button class="btn small" type="button" data-editor-close>닫기</button>':'')+'</div>'+
-    '<div class="fg" style="margin-top:8px">'+
-    F(4,'날짜','<input class="field" type="date" data-f="date" value="'+esc(D.today)+'">')+
+    '<div class="editor-top tf-top"><div class="fg" style="flex:1;min-width:0">'+
     F(8,'업무','<select class="field" data-f="task">'+taskOptions(task)+'</select>')+
+    F(4,'날짜','<input class="field" type="date" data-f="date" value="'+esc(D.today)+'">')+'</div>'+
+    (embedded?'<button class="btn small" type="button" data-editor-close>닫기</button>':'')+'</div>'+
+    '<div class="fg" style="margin-top:14px">'+
     (requestOnly?'':F(12,'할 일',todoBox()+'<div data-f="hint"></div>')+
-      F(12,'한 일','<textarea class="field" data-f="done" placeholder="'+DONE_HINT+'"></textarea>'))+
+      F(12,'한 일','<textarea class="field" data-f="done"></textarea>'))+
     '</div>'+
-    (requestOnly?'<div data-f="req-fields">':('<div style="margin-top:10px"><button class="btn ghost small" type="button" data-f="req-toggle">+ 확인 요청도 보내기</button></div><div data-f="req-fields" hidden>'))+
+    (requestOnly?'<div data-f="req-fields" class="req-only">':('<div style="margin-top:10px"><button class="btn ghost small" type="button" data-f="req-toggle">+ 확인 요청도 보내기</button></div><div data-f="req-fields" hidden>'))+
     '<div class="fg" style="margin-top:8px">'+
     F(4,'받는 사람','<select class="field" data-f="to"><option value="">받는 사람 선택</option>'+
       D.names.filter(function(n){return n!==me}).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select>')+
-    F(8,'요청 내용','<textarea class="field one" data-f="req" placeholder="무엇을 확인해 달라는지 적어 주세요"></textarea>')+
+    F(8,'요청 내용','<textarea class="field one" data-f="req"></textarea>')+
     '</div></div>'+
     '<div class="editor-actions">'+(embedded?'<button class="btn" type="button" data-editor-cancel>취소</button>':'')+
     '<button class="btn primary" type="button" data-editor-save>'+(requestOnly?'요청 보내기':'기록 저장')+'</button></div></div>';
@@ -828,7 +795,7 @@ function renderHome(){
       (r.reply?'<div class="small-quiet">현재 답변: '+esc(r.reply)+'</div>':'')+
       '<div class="req-actions"><button class="btn small" type="button" data-reply-toggle>답변'+(r.reply?' 수정':'하기')+'</button>'+
       '<button class="btn small primary" type="button" data-st="완료">완료</button></div>'+
-      '<div class="req-edit" hidden><input class="field" aria-label="요청 답변" placeholder="답변 내용을 적어 주세요" value="'+esc(r.reply)+'">'+
+      '<div class="req-edit rf" hidden><input class="field" aria-label="요청 답변" value="'+esc(r.reply)+'">'+
       '<div class="editor-actions"><button class="btn small" type="button" data-reply-close>취소</button><button class="btn small primary" type="button" data-st="확인 중">답변 저장</button></div></div></div>';
   }).join('')+'</div>':'<div class="empty">'+(openRequests.length?'나에게 온 요청이 없어요.':'처리할 요청이 없어요.')+'</div>';
   if(otherRequests.length)h+='<div class="home-peer-requests"><h3 class="meta home-request-caption">파트원에게 요청 ('+otherRequests.length+')</h3><div class="list">'+
@@ -880,10 +847,11 @@ function renderHome(){
   });
   $('#newsAdd').onclick=function(){
     var f=$('#newsForm');if(f.innerHTML){f.innerHTML='';return}
-    f.innerHTML='<div class="inline-editor"><div class="editor-top"><h3>파트 소식 올리기</h3><button class="btn small" id="nCancel" type="button">닫기</button></div>'+
-      '<label class="lab">제목</label><input class="field" id="nTitle">'+
-      '<label class="lab">한 줄 요약 (선택)</label><input class="field" id="nSum">'+
-      '<label class="lab">문서 링크 (선택)</label><input class="field" id="nLink" placeholder="https://">'+
+    f.innerHTML='<div class="inline-editor rf"><div class="editor-top tf-top"><div class="tf-name"><label class="fl" for="nTitle">소식 제목</label>'+
+      '<input class="field" id="nTitle"></div><button class="btn small" id="nCancel" type="button">닫기</button></div>'+
+      '<div class="fg" style="margin-top:14px">'+
+      '<div class="fi s12"><label class="fl" for="nSum">한 줄 요약 (선택)</label><input class="field" id="nSum"></div>'+
+      '<div class="fi s12"><label class="fl" for="nLink">문서 링크 (선택)</label><input class="field" id="nLink" placeholder="https://"></div></div>'+
       '<div class="editor-actions"><button class="btn primary" type="button" id="nSave">올리기</button></div></div>';
     $('#nTitle').focus();$('#nCancel').onclick=function(){f.innerHTML=''};
     $('#nSave').onclick=function(){
@@ -976,20 +944,20 @@ function renderTeam(){
     var prog='<section class="fbox prog"><h4>진행</h4><div class="fg">'+
       F(2,'날짜','<input class="field" id="task-record-date" name="recordDate" type="date" value="'+esc(todayLocal())+'">','task-record-date')+
       F(5,'할 일',todoBox())+
-      F(5,'한 일','<textarea class="field" id="task-record-done" name="recordDone" placeholder="'+DONE_HINT+'"></textarea>','task-record-done')+
-      F(2,'협의 부서','<input class="field" name="partner" value="'+esc(v.partner)+'" placeholder="예: 편집2국">')+
-      F(10,'협의 내용','<textarea class="field one" name="agree" rows="1" placeholder="협의한 내용·정한 것">'+esc(v.agree||'')+'</textarea>')+
+      F(5,'한 일','<textarea class="field" id="task-record-done" name="recordDone"></textarea>','task-record-done')+
+      F(2,'협의 부서','<input class="field" name="partner" value="'+esc(v.partner)+'">')+
+      F(10,'협의 내용','<textarea class="field one" name="agree" rows="1">'+esc(v.agree||'')+'</textarea>')+
       '</div></section>';
     var info='<section class="fbox info"><h4>업무 정보</h4><div class="fg">'+
       F(6,'관련 링크',linksBox(v.link))+
-      F(6,'비고','<textarea class="field" name="issue" placeholder="할 일은 진행에 적어 주세요">'+esc(v.issue)+'</textarea>')+
+      F(6,'비고','<textarea class="field" name="issue">'+esc(v.issue)+'</textarea>')+
       F(3,'상태','<select class="field" name="status">'+['진행중','대기','보류','완료'].map(function(n){return '<option'+(n===v.status?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
       F(3,'마감일','<input class="field" type="date" name="due" value="'+esc(v.due)+'">')+
       F(2,'우선순위','<input class="field" name="priority" type="number" min="1" step="1" required value="'+esc(v.priority||v.no)+'">')+
       F(4,'담당자','<div class="owners">'+D.names.map(function(n){return '<label><input type="checkbox" name="owner" value="'+esc(n)+'"'+(ownersOf(v).includes(n)?' checked':'')+'> '+esc(n)+'</label>'}).join('')+'</div>')+
       '</div><details class="more-fields"'+([v.cat,v.cycle,v.goal].some(function(z){return String(z||'').trim()})?' open':'')+'><summary>더 보기 · 분류·주기·과제</summary><div class="fg">'+
       F(4,'분류','<select class="field" name="cat"><option value="">선택 안 함</option>'+D.cats.map(function(c){return '<option'+(c===v.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>')+
-      F(4,'주기','<input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="비우면 한 번 하는 일 (예: 매년 11월)">')+
+      F(4,'주기','<input class="field" name="cycle" value="'+esc(v.cycle)+'" placeholder="예: 매년 11월">')+
       F(4,'과제 번호','<select class="field" name="goal"><option value="">없음</option>'+
         goals.map(function(g){var c=g.split(/\s+/)[0];return '<option value="'+esc(c)+'"'+(c===v.goal?' selected':'')+'>'+esc(g)+'</option>'}).join('')+
         (v.goal&&!goals.some(function(g){return g.split(/\s+/)[0]===v.goal})?'<option selected>'+esc(v.goal)+'</option>':'')+'</select>')+
@@ -997,7 +965,7 @@ function renderTeam(){
     var actions='<div class="editor-actions task-edit-actions">'+(x?'<button class="btn" type="button" data-delete>삭제</button>':'')+'<button class="btn" type="button" data-cancel>취소</button><button class="btn primary" type="submit">저장</button></div>';
     // 맨 위 한 줄: 업무명 칸 + 버튼 (제목 없이)
     f.innerHTML='<form class="inline-editor task-form tf"><div class="editor-top tf-top"><div class="tf-name"><label class="fl">업무명</label>'+
-      '<input class="field" name="name" required value="'+esc(v.name)+'" placeholder="'+(x?'':'새 업무 이름을 적어 주세요')+'"></div>'+actions+'</div>'+
+      '<input class="field" name="name" required value="'+esc(v.name)+'"></div>'+actions+'</div>'+
       '<div class="ev-hint" data-ev-hint></div>'+prog+info+'</form>';
     var form=f.querySelector('form');form.querySelector('[data-cancel]').onclick=close;
     if(x)form.querySelector('[data-delete]').onclick=function(){
