@@ -247,7 +247,10 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 /* 마감 지난 일 */
 .late-box{border:1px solid #F3C7C0;background:#FFF7F5;border-radius:10px;padding:10px 14px;margin-bottom:12px}
 .late-box .h{font-weight:700;color:var(--bad);margin-bottom:4px}
-.late-box .its{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.late-box .h small,.rm-undated summary small{margin-left:4px;font:700 13px Arial,sans-serif;color:inherit;opacity:.8}
+.late-box .its{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;font-size:14px}
+.late-box .lr{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:center}
+.late-box .lr .task-name-button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .late-box .its span{color:var(--bad);font-size:13px;margin-left:4px}
 /* 연간 달력: 12개월 달력 칸 (달마다 그 달에 마감이거나 챙길 일) */
 .cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -268,16 +271,20 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 .every{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
 .every b{font-size:13px;color:var(--teal)}
 .rm-undated{margin-top:12px}
-.rm-undated .year-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 0}
+.rm-undated .year-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #EEF1F4}
+.rm-undated .year-item:last-child{border-bottom:0}
+.late-box .due-in,.rm-undated .due-in{height:32px;padding:4px 8px;font-size:13.5px;margin-left:0}
+.ci .iss{margin-top:1px;font-size:12.5px}
 .ev-hint span{display:block;margin-top:6px;font-size:13.5px;color:#16325C;background:#E8F0FB;border-left:3px solid #0050B9;border-radius:4px;padding:4px 10px}
 .todo{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;min-height:70px}
-.todo .ti{display:flex;align-items:flex-start;gap:7px;padding:3px 0;font-size:14.5px;cursor:pointer}
-.todo .ti input{margin-top:4px}
-.todo .ti .x{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:15px;line-height:1;padding:0 4px;visibility:hidden}
-.todo .ti:hover .x{visibility:visible}
-.todo-empty{font-size:13.5px;color:var(--ink-3);padding:3px 0}
-.todo-add{width:100%;border:0;border-top:1px dashed var(--line);margin-top:4px;padding:6px 0 2px;font-size:14px;background:none}
-.todo-add:focus{outline:none;border-top-color:#0050B9}
+.todo .ti{display:flex;align-items:center;gap:6px;padding:1px 0}
+.todo .ti input[type=checkbox]{margin:0;flex:none}
+.todo .tt{flex:1;min-width:0;border:0;border-radius:4px;background:none;font:inherit;font-size:14.5px;padding:4px 4px;color:var(--ink)}
+.todo .tt:hover{background:#F5F7FA}
+.todo .tt:focus{outline:none;background:#F3F7FD;box-shadow:inset 0 -1px 0 #0050B9}
+.todo .ti .x{border:0;background:none;color:var(--ink-3);font-size:15px;line-height:1;padding:0 4px;visibility:hidden}
+.todo .ti:hover .x,.todo .ti:focus-within .x{visibility:visible}
+.todo .todo-add{padding:3px 0;margin-top:2px}
 textarea[name=recordDone]::placeholder,[data-f=done]::placeholder{color:#AEB6C2}
 .pp{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.45}
 .pp-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:baseline;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -289,7 +296,7 @@ textarea[name=recordDone]::placeholder,[data-f=done]::placeholder{color:#AEB6C2}
 .pp-row .dt{font:600 12.5px Arial,sans-serif;color:var(--ink-3);margin-right:6px}
 .home-task .pp{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .st-sel{border:1px solid var(--line);border-radius:999px;padding:2px 6px;font-size:13.5px;font-weight:700;background:#fff;cursor:pointer}
-.late-box .done-btn{margin-left:4px;font-size:12.5px;padding:1px 8px}
+.late-box .done-btn{font-size:12.5px;padding:4px 10px}
 /* 마감일 바로 바꾸기 */
 .due-in{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;background:#fff;color:inherit;margin-left:6px}
 .due-pick{position:relative;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -634,27 +641,65 @@ function taskOptions(selected){
 /* ---------- 할 일 체크리스트 (진행 기록용) ----------
    지난번 할 일이 체크 항목으로 들어가고, 체크하면 그 내용이 '한 일'로 옮겨진다. Enter로 새 할 일 추가. */
 function splitTodo(text){return String(text||'').split(/\r?\n| · /).map(function(x){return x.replace(/^[-•·]\s*/,'').trim()}).filter(Boolean)}
-function todoBox(prev){
-  return '<div class="todo" data-todo>'+'<div class="todo-items"></div>'+
-    '<input class="todo-add" data-todo-add placeholder="+ 할 일 추가" aria-label="할 일 추가"></div>';
+function todoBox(){
+  return '<div class="todo" data-todo><div class="todo-items"></div>'+
+    '<button type="button" class="btn ghost small todo-add" data-todo-add>+ 할 일 추가</button></div>';
 }
+function todoRowHTML(t){
+  return '<div class="ti"><input type="checkbox" aria-label="한 일로 옮기기"><input class="tt" value="'+esc(t||'')+'" aria-label="할 일">'+
+    '<button type="button" class="x" aria-label="할 일 지우기">×</button></div>';
+}
+// Flow 하위 업무처럼: '+ 할 일 추가'로 줄을 열고 바로 입력, Enter = 다음 줄, 빈 줄에서 Backspace = 줄 지우기
+// 체크하면 한 일 칸으로 옮겨진다
 function wireTodo(box,doneEl,prev){
-  var items=splitTodo(prev),list=box.querySelector('.todo-items');
-  box.dataset.prev=items.join('\n');
-  function draw(){
-    list.innerHTML=items.length?items.map(function(t,i){return '<label class="ti"><input type="checkbox" data-i="'+i+'"><span>'+esc(t)+'</span>'+
-      '<button type="button" class="x" data-x="'+i+'" aria-label="할 일 지우기">×</button></label>'}).join(''):'';
-    list.querySelectorAll('[data-i]').forEach(function(cb){cb.onchange=function(){
-      var t=items.splice(+cb.dataset.i,1)[0];
-      doneEl.value=(doneEl.value.trim()?doneEl.value.replace(/\s+$/,'')+'\n':'')+t;draw();
-    }});
-    list.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(e){e.preventDefault();items.splice(+b.dataset.x,1);draw()}});
+  var list=box.querySelector('.todo-items'),addBtn=box.querySelector('[data-todo-add]');
+  var composing=false,pendingRow=null;
+  function setItems(arr){list.innerHTML=arr.map(todoRowHTML).join('');box.dataset.prev=arr.join('\n')}
+  function newRow(after){
+    var d=document.createElement('div');d.innerHTML=todoRowHTML('');var r=d.firstChild;
+    if(after)after.after(r);else list.appendChild(r);
+    r.querySelector('.tt').focus();return r;
   }
-  var add=box.querySelector('[data-todo-add]');
-  add.onkeydown=function(e){if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();var v=add.value.trim();if(!v)return;items.push(v);add.value='';draw()};
-  box._items=function(){var v=add.value.trim();return v?items.concat([v]):items.slice()};
-  box._reset=function(p){items=splitTodo(p);box.dataset.prev=items.join('\n');doneEl.value='';draw()};
-  draw();
+  function enterRow(row){
+    if(!row.isConnected||!row.querySelector('.tt').value.trim())return;
+    var nx=row.nextElementSibling;   // 바로 아래가 빈 줄이면 새로 만들지 않고 그 줄로
+    if(nx&&!nx.querySelector('.tt').value.trim()){nx.querySelector('.tt').focus();return}
+    newRow(row);
+  }
+  addBtn.onclick=function(){
+    var last=list.lastElementChild;
+    if(last&&!last.querySelector('.tt').value.trim()){last.querySelector('.tt').focus();return}
+    newRow();
+  };
+  list.addEventListener('change',function(e){
+    if(e.target.type!=='checkbox')return;
+    var row=e.target.closest('.ti'),t=row.querySelector('.tt').value.trim();
+    if(!t){e.target.checked=false;return}
+    doneEl.value=(doneEl.value.trim()?doneEl.value.replace(/\s+$/,'')+'\n':'')+t;row.remove();
+  });
+  list.addEventListener('click',function(e){var x=e.target.closest('.x');if(x){e.preventDefault();x.closest('.ti').remove()}});
+  list.addEventListener('compositionstart',function(){composing=true});
+  list.addEventListener('compositionend',function(){
+    composing=false;
+    // 한글 조합이 끝난 뒤에 다음 줄을 연다(마지막 글자가 남거나 겹치지 않게)
+    if(pendingRow){var r=pendingRow;pendingRow=null;setTimeout(function(){enterRow(r)},0)}
+  });
+  list.addEventListener('keydown',function(e){
+    if(!e.target.classList.contains('tt'))return;
+    var row=e.target.closest('.ti');
+    if(e.key==='Enter'){
+      e.preventDefault();
+      if(composing||e.isComposing||e.keyCode===229){pendingRow=row;return}
+      enterRow(row);
+    }else if(e.key==='Backspace'&&!e.target.value&&!composing){
+      e.preventDefault();
+      var prevRow=row.previousElementSibling;row.remove();
+      if(prevRow){var i=prevRow.querySelector('.tt');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+    }
+  });
+  box._items=function(){return Array.from(list.querySelectorAll('.tt')).map(function(i){return i.value.trim()}).filter(Boolean)};
+  box._reset=function(p){setItems(splitTodo(p));doneEl.value=''};
+  setItems(splitTodo(prev));
 }
 // 저장할 값: 한 일 + 남은 할 일. 아무것도 안 바꿨으면 빈 값(기록을 새로 남기지 않음)
 function todoValue(box,doneEl){
@@ -1050,8 +1095,7 @@ function wireDueInputs(){
 function calItem(task,label,cls){
   var t=String(task.issue||'').trim();
   return '<div class="ci"><span class="d'+(cls?' '+cls:'')+'">'+label+'</span><span>'+homeTaskButton(task)+
-    (t?'<span class="ck" title="'+esc(t)+'" style="margin-left:4px">✓</span>':'')+
-    '<span class="who">'+esc(task.owner||'담당 미정')+(task.status==='대기'?' · 대기':'')+'</span></span></div>';
+    '<span class="who">'+esc(task.owner||'담당 미정')+(task.status==='대기'?' · 대기':'')+'</span>'+issText(task)+'</span></div>';
 }
 // 요약 띠: 진행 중 · 이번 달 · 마감 지남 + 이번 주 기록
 function summaryBand(tasks){
@@ -1079,8 +1123,8 @@ function renderYear(){
   var h=summaryBand(base);
   h+='<div class="tools">'+ownerSelect()+(D.cats.length?'<select class="field" id="yCat" style="width:auto"><option value="">분류 전체</option>'+
     D.cats.map(function(c){return '<option'+(c===yearCat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>':'')+'</div>';
-  if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 · 새 마감일을 고르거나 완료를 누르면 바로 저장돼요</div><div class="its">'+
-    late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div>'+homeTaskButton(x)+dueInput(x)+'<button class="btn small done-btn" type="button" data-done-id="'+esc(x.no)+'">완료</button></div>'}).join('')+'</div></div>';
+  if(late.length)h+='<div class="late-box"><div class="h">마감 지난 일 <small>'+late.length+'</small></div><div class="its">'+
+    late.sort(function(a,b){return a.due.localeCompare(b.due)}).map(function(x){return '<div class="lr">'+homeTaskButton(x)+dueInput(x)+'<button class="btn small done-btn" type="button" data-done-id="'+esc(x.no)+'">완료</button></div>'}).join('')+'</div></div>';
   if(every.length)h+='<div class="every"><b>매주·매월</b>'+every.map(function(x){return '<span>'+homeTaskButton(x)+'<span class="who" style="font-size:12.5px;color:var(--ink-3)"> '+esc(x.cycle)+'</span></span>'}).join('')+'</div>';
   // 12개월 칸: 이번 달부터
   h+='<div class="cal">'+months.map(function(x,i){
@@ -1090,14 +1134,14 @@ function renderYear(){
     var items=rout.map(function(t){return calItem(t,'주기','cy')}).concat(due.map(function(t){
       return calItem(t,'<span class="due-pick" title="눌러서 마감일 바꾸기">'+md(t.due)+dueInput(t,true)+'</span>',t.status==='대기'?'wait':'')}));
     return '<div class="mon'+(key===thisKey?' now':'')+'"><div class="mh"><b>'+x.m+'월</b>'+((i===0||x.m===1)?'<small>'+x.y+'</small>':'')+
-      (items.length?'<span class="cnt">'+items.length+'건</span>':'')+'</div>'+(items.length?items.join(''):'<span class="none">없음</span>')+'</div>';
+      (items.length?'<span class="cnt">'+items.length+'</span>':'')+'</div>'+items.join('')+'</div>';
   }).join('')+'</div>';
   var rest=sometimes.concat(undated);
-  h+='<details class="home-history rm-undated"><summary>달이 정해지지 않은 일 ('+rest.length+'건) · 마감일이나 주기를 넣으면 달력에 놓여요</summary><div style="padding:4px 0 8px">'+
+  h+='<details class="home-history rm-undated"><summary>달이 정해지지 않은 일 <small>'+rest.length+'</small></summary><div style="padding:4px 0 8px">'+
     (rest.length?rest.map(function(x){
       return '<div class="year-item">'+homeTaskButton(x)+'<span class="meta">'+esc([x.owner||'담당 미정',x.cycle||'',x.status!=='진행중'?x.status:''].filter(Boolean).join(' · '))+'</span>'+
-        (x.cycle?'':'<span class="meta">마감일</span>'+dueInput(x))+'</div>'}).join('')
-    :'<span class="meta">없음</span>')+'</div></details>';
+        (x.cycle?'<span></span>':dueInput(x))+'</div>'}).join('')
+    :'')+'</div></details>';
   $('#main').innerHTML=h;
   if($('#yCat'))$('#yCat').onchange=function(){yearCat=this.value;renderYear()};
   $('#yOwner').onchange=function(){yearOwner=this.value;renderYear()};
