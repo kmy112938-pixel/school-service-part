@@ -310,7 +310,7 @@ td.done,td.task-next,.home-task .next,.hint{white-space:pre-wrap}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', teamGoal = '', yearGoal = '', yearOwner = '', completedOwner = '', homeComposer = null;
+var D = null, view = 'home', me = '', newsAll = false, teamOwner = '', teamStatus = '', teamCat = '', yearGoal = '', yearOwner = '', completedOwner = '', homeComposer = null;
 var ST = {'진행중':['--teal','--teal-soft'],'대기':['--idle','--idle-soft'],'보류':['--brown','--brown-soft'],'완료':['--ok','--ok-soft'],
           '확인 전':['--idle','--idle-soft'],'확인 중':['--warn','--warn-soft']};
 var TASK_ST = {'진행중':['--task-progress','--task-progress-bg'],'대기':['--task-wait','--task-wait-bg'],
@@ -627,7 +627,7 @@ function wireOpenTask(){
       }else{
         if(!ownerMatch(task,teamOwner))teamOwner='';
         if(teamStatus&&teamStatus!==task.status)teamStatus='';
-        if(teamGoal&&!matchGoal(task,teamGoal))teamGoal='';
+        if(teamCat&&task.cat!==teamCat)teamCat='';
       }
       go('team');
       if(completed)$('#completedTasks').open=true;
@@ -734,7 +734,7 @@ function renderHome(){
     b.onclick=function(){openHomeEditor('record',b.dataset.inlineRecord,b.closest('.home-task').nextElementSibling)};
   });
   wireOpenTask();
-  if($('#goUnassigned'))$('#goUnassigned').onclick=function(){teamOwner='-';teamStatus='';teamGoal='';go('team')};
+  if($('#goUnassigned'))$('#goUnassigned').onclick=function(){teamOwner='-';teamStatus='';teamCat='';go('team')};
   $('#main').querySelectorAll('.req').forEach(function(c){
     c.querySelector('[data-reply-toggle]').onclick=function(){c.querySelector('.req-edit').hidden=false;c.querySelector('.req-edit input').focus()};
     c.querySelector('[data-reply-close]').onclick=function(){c.querySelector('.req-edit').hidden=true};
@@ -818,7 +818,7 @@ function renderTeam(){
   var ws=monday(D.today);
   var rows=D.tasks.slice().sort(function(a,b){return taskPriority(a)-taskPriority(b)});
   var active=rows.filter(function(x){
-    return x.status!=='완료'&&ownerMatch(x,teamOwner)&&(!teamStatus||x.status===teamStatus)&&matchGoal(x,teamGoal);
+    return x.status!=='완료'&&ownerMatch(x,teamOwner)&&(!teamStatus||x.status===teamStatus)&&(!teamCat||x.cat===teamCat);
   });
   var completed=rows.filter(function(x){return x.status==='완료'});
   var visibleCompleted=completed.filter(function(x){return ownerMatch(x,completedOwner)});
@@ -828,7 +828,7 @@ function renderTeam(){
   }
   var statuses=Array.from(new Set(['진행중','대기','보류'].concat(rows.map(function(x){return x.status}).filter(function(s){return s&&s!=='완료'}))));
   var h='<div class="tools">'+ownerFilter('tOwner',teamOwner)+
-    '<select class="field" id="tStatus" style="width:auto"><option value="">상태 전체</option>'+statuses.map(function(n){return '<option'+(n===teamStatus?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+goalFilter('tGoal',teamGoal)+'<button class="btn primary" type="button" id="taskAdd">+ 업무 추가</button></div><div id="taskAddForm"></div>';
+    '<select class="field" id="tStatus" style="width:auto"><option value="">상태 전체</option>'+statuses.map(function(n){return '<option'+(n===teamStatus?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'+(D.cats.length?'<select class="field" id="tCat" style="width:auto"><option value="">분류 전체</option>'+D.cats.map(function(c){return '<option'+(c===teamCat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>':'')+'<button class="btn primary" type="button" id="taskAdd">+ 업무 추가</button></div><div id="taskAddForm"></div>';
   h+=teamTaskTable(active,ws,'해당 업무가 없어요.');
   h+='<details class="home-history completed-tasks" id="completedTasks"'+(completedOpen?' open':'')+'><summary>완료 업무 ('+completed.length+')</summary>'+
     (completed.length?'<div class="tools">'+ownerFilter('completedOwner',completedOwner)+'</div>':'')+
@@ -836,7 +836,7 @@ function renderTeam(){
   $('#main').innerHTML=h;
   $('#tOwner').onchange=function(){teamOwner=this.value;renderTeam()};
   $('#tStatus').onchange=function(){teamStatus=this.value;renderTeam()};
-  if($('#tGoal'))$('#tGoal').onchange=function(){teamGoal=this.value;renderTeam()};
+  if($('#tCat'))$('#tCat').onchange=function(){teamCat=this.value;renderTeam()};
   wireStatus();
   if(completed.length)$('#completedOwner').onchange=function(){completedOwner=this.value;renderTeam()};
   function showTaskForm(f,x,close){
